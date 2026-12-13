@@ -887,11 +887,63 @@ static void refresh_bank_page(void)
  * The built-in flash index is suspended while an external bank is loaded:
  * on this PSRAM-less board the built-in index alone is ~51 KB and the
  * external one wants the same again. */
+/* Loading a bank builds a whole new index (thousands of zones) and walks a
+ * file tree. It must NOT run on the keypad task: that task has only 3 KB of
+ * stack and overflowed here. Run it in a dedicated task with a deep stack. */
+static TaskHandle_t s_bank_load_task;
+static volatile int s_bank_load_idx;
+
+static void bank_load_worker(void *arg)
+{
+    (void)arg;
+    int idx = s_bank_load_idx;
+    char msg[48];
+
+    player_stop_sync();
+    synth_kill_all_voices();
+    bank_suspend();
+
+    esp_err_t err = ext_sf2_select(idx);
+    if (err != ESP_OK) {
+        bank_resume();
+        const char *why;
+        switch (err) {
+        case ESP_ERR_INVALID_STATE: why = "BAD FORMAT"; break;
+        case ESP_ERR_NOT_FOUND:     why = "NO FILE"; break;
+        case ESP_ERR_NO_MEM:        why = "NO RAM"; break;
+        case ESP_ERR_INVALID_SIZE:  why = "TOO BIG"; break;
+        default:                    why = "ERR"; break;
+        }
+        snprintf(msg, sizeof(msg), "LOAD FAIL: %s (%d)", why, (int)err);
+    } else {
+        snprintf(msg, sizeof(msg), "LOADED %s", ext_sf2_name());
+    }
+
+    ui_toast(msg);
+    refresh_bank_page();
+    s_bank_load_task = NULL;
+    vTaskDelete(NULL);
+}
+
 static void bank_page_load(void)
 {
     if (s_bank_sel < 0 || s_bank_sel >= s_bank_n) {
         return;
     }
+    if (s_bank_load_task) {
+        return;   /* a load is already in progress */
+    }
+    s_bank_load_idx = s_bank_sel;
+    if (xTaskCreatePinnedToCore(bank_load_worker, "bankload", 12288, NULL, 5,
+                                &s_bank_load_task, 1) != pdPASS) {
+        ui_toast("LOAD FAIL: NO TASK");
+    }
+}
+
+#if 0  /* old in-task loader, replaced by bank_load_worker above */
+static void bank_page_load_old(void)
+{
+    if (s_bank_sel < 0 || s_bank_sel >= s_bank_n) {
     /* Wait for the sequencer to really stop: it reads MIDI data from the
      * same SD SPI bus, and ext_sf2_select() is about to do a long read of
      * the SoundFont index. Overlapping the two can panic the core. */
@@ -928,13 +980,13 @@ static void bank_page_load(void)
     ui_toast(b);
     refresh_bank_page();
 }
+#endif  /* old in-task loader */
 
 static void refresh_info_page(void)
 {
     if (!s_lbl_info_body) {
         return;
-    }
-    char b[420];
+    }    char b[420];
     uint32_t fs = bank_file_size(), rom = bank_rom_bytes();
     uint32_t heap = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
     uint32_t pos = 0, dur = 0;

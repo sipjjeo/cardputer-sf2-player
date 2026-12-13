@@ -38,11 +38,11 @@ typedef struct {
 typedef struct {
     uint16_t lo, hi, vlo, vhi;
     uint16_t sample;
-    uint8_t  root;
     int16_t  tune;
-    uint8_t  loop;
+    uint8_t  root;
     uint8_t  pan;
-} sf_izone_t;
+    uint8_t  loop;
+} __attribute__((packed)) sf_izone_t;
 
 typedef struct {
     uint16_t lo, hi, vlo, vhi;
@@ -411,18 +411,24 @@ static bool index_samples(void)
     s_sample_num = (uint16_t)(entries - 1);
     s_samples = calloc(s_sample_num, sizeof(sf_sample_t));
     if (!s_samples) {
+        ESP_LOGE(TAG, "index_samples: calloc %u failed", (unsigned)s_sample_num);
         return false;
     }
-    uint8_t *buf = malloc(entries * 46);
-    if (!buf) {
-        return false;
-    }
-    if (!read_at(s_ext_ch[CH_SHDR].off, buf, entries * 46)) {
-        free(buf);
-        return false;
-    }
-    for (uint16_t i = 0; i < s_sample_num; i++) {
-        const uint8_t *p = buf + (size_t)i * 46;
+    /* Read one 46-byte shdr entry at a time. A single bulk read of the
+     * whole shdr chunk needs one large contiguous block (17 KB here, more
+     * than that for a big bank), which fails on this fragmented heap even
+     * when total free memory looks sufficient. Small sequential reads keep
+     * the peak allocation to the output array alone. */
+    uint8_t p[46];
+    uint32_t off = s_ext_ch[CH_SHDR].off;
+    for (uint32_t i = 0; i < s_sample_num; i++) {
+        if (!read_at(off + i * 46, p, 46)) {
+            ESP_LOGE(TAG, "index_samples: read shdr %u failed", (unsigned)i);
+            free(s_samples);
+            s_samples = NULL;
+            s_sample_num = 0;
+            return false;
+        }
         s_samples[i].start = rd32(p + 20);
         s_samples[i].end = rd32(p + 24);
         s_samples[i].loopstart = rd32(p + 28);
@@ -431,19 +437,32 @@ static bool index_samples(void)
         s_samples[i].origpitch = p[40];
         s_samples[i].pitchadj = (int8_t)p[41];
     }
-    free(buf);
     return true;
 }
 
-/* Build one instrument zone out of the generators of a single ibag.
- * One ibag is one zone: all its generators describe the same sample, so the
- * zone is pushed exactly once. Pushing per generator (as a naive port does)
- * overruns the array, because there are far more generators than bags. */
-static bool build_izone(const uint8_t *ibag, const uint8_t *igen,
+/* Read one 4-byte generator/bag entry straight from the file. Big banks
+ * have igen/pgen chunks of 100-200 KB; buffering the whole chunk fails on
+ * this fragmented heap. Small direct reads trade a little speed for a
+ * bounded, tiny memory footprint. */
+static bool read_entry(uint32_t base, uint32_t index, uint16_t *out)
+{
+    uint8_t b[2];
+    if (!read_at(base + index * 2, b, 2)) {
+        return false;
+    }
+    *out = (uint16_t)(b[0] | (b[1] << 8));
+    return true;
+}
+
+/* Build one instrument zone out of the generators of a single ibag. */
+static bool build_izone(uint32_t ibag_off, uint32_t igen_off,
                         uint32_t igen_entries, uint16_t bag, sf_izone_t *z)
 {
-    uint32_t g0 = rd16(ibag + (size_t)bag * 4);
-    uint32_t g1 = rd16(ibag + ((size_t)bag + 1) * 4);
+    uint16_t g0, g1;
+    if (!read_entry(ibag_off, (uint32_t)bag, &g0) ||
+        !read_entry(ibag_off, (uint32_t)bag + 1, &g1)) {
+        return false;
+    }
     if (g1 > igen_entries) {
         g1 = igen_entries;
     }
@@ -460,10 +479,14 @@ static bool build_izone(const uint8_t *ibag, const uint8_t *igen,
     z->pan = 64;
     z->sample = 0xFFFF;
     uint16_t modes = 0;
+    uint8_t g[4];
 
-    for (uint32_t g = g0; g < g1; g++) {
-        uint16_t op = rd16(igen + (size_t)g * 4);
-        uint16_t val = rd16(igen + (size_t)g * 4 + 2);
+    for (uint32_t gi = g0; gi < g1; gi++) {
+        if (!read_at(igen_off + gi * 4, g, 4)) {
+            break;   /* use what we have */
+        }
+        uint16_t op = (uint16_t)(g[0] | (g[1] << 8));
+        uint16_t val = (uint16_t)(g[2] | (g[3] << 8));
         switch (op) {
         case 43: z->lo = val & 0xFF; z->hi = val >> 8; break;
         case 44: z->vlo = val & 0xFF; z->vhi = val >> 8; break;
@@ -481,6 +504,91 @@ static bool build_izone(const uint8_t *ibag, const uint8_t *igen,
     return z->sample < s_sample_num;
 }
 
+/* A sliding window over a generator chunk. Reads a batch at once (fast on
+ * SD) but keeps only a few KB resident, so huge igen/pgen chunks never need
+ * one big contiguous allocation. Generator access is sequential by bag, so
+ * the hit rate is very high. The buffer is static (not on the stack): the
+ * indexer can be called from the 4 KB cmd task, and 2 KB on its stack
+ * overflowed it. Only one index build runs at a time. */
+#define GEN_WIN_ENTRIES 512
+typedef struct {
+    uint8_t *buf;       /* points to the static backing store */
+    uint32_t base;      /* file offset of chunk data */
+    uint32_t loaded;    /* entry index of the first window slot */
+    uint32_t count;     /* entries currently valid */
+    uint32_t total;     /* total entries in chunk */
+} gen_win_t;
+
+static uint8_t s_gen_win_buf[GEN_WIN_ENTRIES * 4];
+
+static void gen_win_init(gen_win_t *w, uint32_t off, uint32_t total)
+{
+    w->buf = s_gen_win_buf;
+    w->base = off;
+    w->total = total;
+    w->loaded = 0;
+    w->count = 0;
+}
+
+/* Fetch one generator (op,val) via the window, refilling on a miss. */
+static bool gen_win_get(gen_win_t *w, uint32_t idx, uint16_t *op, uint16_t *val)
+{
+    if (idx >= w->total) {
+        return false;
+    }
+    if (idx < w->loaded || idx >= w->loaded + w->count) {
+        uint32_t n = GEN_WIN_ENTRIES;
+        if (n > w->total - idx) {
+            n = w->total - idx;
+        }
+        if (!read_at(w->base + idx * 4, w->buf, n * 4)) {
+            return false;
+        }
+        w->loaded = idx;
+        w->count = n;
+    }
+    const uint8_t *p = w->buf + (size_t)(idx - w->loaded) * 4;
+    *op = (uint16_t)(p[0] | (p[1] << 8));
+    *val = (uint16_t)(p[2] | (p[3] << 8));
+    return true;
+}
+
+static bool build_izone_win(uint16_t g0w, uint16_t g1w, gen_win_t *igen,
+                            sf_izone_t *z)
+{
+    uint32_t g1 = g1w;
+    if (g1 > igen->total) {
+        g1 = igen->total;
+    }
+    if (g0w > g1) {
+        g0w = (uint16_t)g1;
+    }
+
+    memset(z, 0, sizeof(*z));
+    z->lo = 0; z->hi = 127; z->vlo = 0; z->vhi = 127;
+    z->root = 255; z->pan = 64; z->sample = 0xFFFF;
+    uint16_t modes = 0;
+    for (uint32_t g = g0w; g < g1; g++) {
+        uint16_t op, val;
+        if (!gen_win_get(igen, g, &op, &val)) {
+            break;
+        }
+        switch (op) {
+        case 43: z->lo = val & 0xFF; z->hi = val >> 8; break;
+        case 44: z->vlo = val & 0xFF; z->vhi = val >> 8; break;
+        case 53: z->sample = val; break;
+        case 58: z->root = (uint8_t)val; break;
+        case 52: z->tune = (int16_t)(z->tune + (int8_t)(val & 0xFF)); break;
+        case 51: z->tune = (int16_t)(z->tune + (int16_t)(int8_t)(val & 0xFF) * 100); break;
+        case 54: modes = val; break;
+        case 17: z->pan = (uint8_t)(val > 127 ? 127 : val); break;
+        default: break;
+        }
+    }
+    z->loop = (modes == 0 || modes == 2) ? 0 : 1;
+    return z->sample < s_sample_num;
+}
+
 static bool index_instruments(void)
 {
     if (s_ext_ch[CH_IBAG].size < 8 || s_ext_ch[CH_INST].size < 44) {
@@ -493,37 +601,81 @@ static bool index_instruments(void)
     }
     s_inst_num = (uint16_t)(inst_entries - 1);
     s_insts = calloc(s_inst_num, sizeof(sf_inst_t));
-    s_izones = calloc(ibag_entries, sizeof(sf_izone_t));
-    if (!s_insts || !s_izones) {
+    if (!s_insts) {
         return false;
     }
 
-    uint8_t *ibag = malloc(s_ext_ch[CH_IBAG].size);
-    uint8_t *inst = malloc(s_ext_ch[CH_INST].size);
-    uint8_t *igen = malloc(s_ext_ch[CH_IGEN].size);
-    if (!ibag || !inst || !igen) {
-        free(ibag); free(inst); free(igen);
+    /* How many zones can we actually hold? Ask the heap for its largest
+     * contiguous block instead of assuming ibag_entries (which is often
+     * several times the useful zone count and fails to allocate). */
+    size_t big = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+    uint32_t capacity = (uint32_t)(big / sizeof(sf_izone_t));
+    if (capacity > ibag_entries) {
+        capacity = ibag_entries;
+    }
+    if (capacity > 4096) {
+        capacity = 4096;   /* uint16 first/count */
+    }
+    if (capacity < 32) {
+        ESP_LOGE(TAG, "index_instruments: only %u bytes free, need zones", (unsigned)big);
+        free(s_insts); s_insts = NULL; s_inst_num = 0;
         return false;
     }
-    read_at(s_ext_ch[CH_IBAG].off, ibag, s_ext_ch[CH_IBAG].size);
+    s_izones = calloc(capacity, sizeof(sf_izone_t));
+    if (!s_izones) {
+        ESP_LOGE(TAG, "index_instruments: calloc %u zones failed", (unsigned)capacity);
+        free(s_insts); s_insts = NULL; s_inst_num = 0;
+        return false;
+    }
+
+    /* Buffers for the small tables and sliding windows for the big ones.
+     * inst/ibag are small enough to read whole; igen can be 100-200 KB on a
+     * large bank, so it goes through a 2 KB window instead. ibag is read
+     * whole when possible, otherwise per-entry. */
+    uint8_t *inst = malloc(s_ext_ch[CH_INST].size);
+    uint8_t *ibag = malloc(s_ext_ch[CH_IBAG].size);
+    if (!inst) {
+        free(ibag); free(s_izones); free(s_insts);
+        s_insts = NULL; s_inst_num = 0; s_izones = NULL; return false;
+    }
     read_at(s_ext_ch[CH_INST].off, inst, s_ext_ch[CH_INST].size);
-    read_at(s_ext_ch[CH_IGEN].off, igen, s_ext_ch[CH_IGEN].size);
+    if (ibag) {
+        read_at(s_ext_ch[CH_IBAG].off, ibag, s_ext_ch[CH_IBAG].size);
+    }
 
     uint32_t igen_entries = s_ext_ch[CH_IGEN].size / 4;
+    gen_win_t igenw;
+    gen_win_init(&igenw, s_ext_ch[CH_IGEN].off, igen_entries);
 
-    for (uint16_t i = 0; i < s_inst_num; i++) {
-        uint16_t b0 = rd16(inst + (size_t)i * 22 + 20);
-        uint16_t b1 = rd16(inst + (size_t)(i + 1) * 22 + 20);
+    for (uint16_t i = 0; i < s_inst_num && s_izone_num < capacity; i++) {
+        uint16_t b0, b1;
+        b0 = rd16(inst + (size_t)i * 22 + 20);
+        b1 = rd16(inst + (size_t)(i + 1) * 22 + 20);
         s_insts[i].first = (uint16_t)s_izone_num;
-        for (uint16_t b = b0; b < b1 && b < ibag_entries; b++) {
+        for (uint16_t bb = b0; bb < b1 && bb < ibag_entries && s_izone_num < capacity; bb++) {
+            uint16_t g0, g1;
+            if (ibag) {
+                g0 = rd16(ibag + (size_t)bb * 4);
+                g1 = rd16(ibag + ((size_t)bb + 1) * 4);
+            } else {
+                uint8_t q[2];
+                if (!read_at(s_ext_ch[CH_IBAG].off + (size_t)bb * 4, q, 2)) {
+                    continue;
+                }
+                g0 = (uint16_t)(q[0] | (q[1] << 8));
+                if (!read_at(s_ext_ch[CH_IBAG].off + ((size_t)bb + 1) * 4, q, 2)) {
+                    continue;
+                }
+                g1 = (uint16_t)(q[0] | (q[1] << 8));
+            }
             sf_izone_t z;
-            if (build_izone(ibag, igen, igen_entries, b, &z)) {
+            if (build_izone_win(g0, g1, &igenw, &z)) {
                 s_izones[s_izone_num++] = z;
             }
         }
         s_insts[i].count = (uint16_t)(s_izone_num - s_insts[i].first);
     }
-    free(ibag); free(inst); free(igen);
+    free(ibag); free(inst);
     return true;
 }
 
@@ -560,6 +712,32 @@ static bool build_pzone(const uint8_t *pbag, const uint8_t *pgen,
     return z->inst < s_inst_num;
 }
 
+/* preset-zone builder using the same sliding generator window */
+static bool build_pzone_win(uint16_t g0w, uint16_t g1w, gen_win_t *pgen,
+                            uint32_t n_inst, sf_pzone_t *z)
+{
+    uint32_t g1 = g1w;
+    if (g1 > pgen->total) {
+        g1 = pgen->total;
+    }
+    if (g0w > g1) {
+        g0w = (uint16_t)g1;
+    }
+    memset(z, 0, sizeof(*z));
+    z->lo = 0; z->hi = 127; z->vlo = 0; z->vhi = 127;
+    z->inst = 0xFFFF;
+    for (uint32_t g = g0w; g < g1; g++) {
+        uint16_t op, val;
+        if (!gen_win_get(pgen, g, &op, &val)) {
+            break;
+        }
+        if (op == 43) { z->lo = val & 0xFF; z->hi = val >> 8; }
+        else if (op == 44) { z->vlo = val & 0xFF; z->vhi = val >> 8; }
+        else if (op == 41) z->inst = val;
+    }
+    return z->inst < n_inst;
+}
+
 static bool index_presets(void)
 {
     if (s_ext_ch[CH_PBAG].size < 8 || s_ext_ch[CH_PHDR].size < 76) {
@@ -568,45 +746,65 @@ static bool index_presets(void)
     uint32_t pbag_entries = s_ext_ch[CH_PBAG].size / 4;
     uint32_t phdr_entries = s_ext_ch[CH_PHDR].size / 38;
     s_preset_num = (uint16_t)(phdr_entries - 1);
+
+    /* Read the header table in small sequential pieces; cap pzones by the
+     * largest block the heap can still give after the instrument index. */
+    size_t big = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+    uint32_t cap = (uint32_t)(big / sizeof(sf_pzone_t));
+    if (cap > pbag_entries) cap = pbag_entries;
+    if (cap < 16) {
+        ESP_LOGE(TAG, "index_presets: no room for zones (%u)", (unsigned)big);
+        return false;
+    }
     s_presets = calloc(s_preset_num, sizeof(sf_preset_t));
-    s_pzones = calloc(pbag_entries, sizeof(sf_pzone_t));
+    s_pzones = calloc(cap, sizeof(sf_pzone_t));
     if (!s_presets || !s_pzones) {
+        ESP_LOGE(TAG, "index_presets: calloc %u/%u failed",
+                 (unsigned)s_preset_num, (unsigned)cap);
+        free(s_presets); free(s_pzones);
+        s_presets = NULL; s_pzones = NULL; s_preset_num = 0;
         return false;
     }
 
-    uint8_t *pbag = malloc(s_ext_ch[CH_PBAG].size);
-    uint8_t *phdr = malloc(s_ext_ch[CH_PHDR].size);
-    uint8_t *pgen = malloc(s_ext_ch[CH_PGEN].size);
-    if (!pbag || !phdr || !pgen) {
-        free(pbag); free(phdr); free(pgen);
-        return false;
-    }
-    read_at(s_ext_ch[CH_PBAG].off, pbag, s_ext_ch[CH_PBAG].size);
-    read_at(s_ext_ch[CH_PHDR].off, phdr, s_ext_ch[CH_PHDR].size);
-    read_at(s_ext_ch[CH_PGEN].off, pgen, s_ext_ch[CH_PGEN].size);
+    gen_win_t pgenw;
+    gen_win_init(&pgenw, s_ext_ch[CH_PGEN].off, s_ext_ch[CH_PGEN].size / 4);
+    uint8_t ph[38];
 
-    uint32_t pgen_entries = s_ext_ch[CH_PGEN].size / 4;
-
-    for (uint32_t i = 0; i < s_preset_num; i++) {
-        const uint8_t *ph = phdr + (size_t)i * 38;
+    for (uint32_t i = 0; i < s_preset_num && s_pzone_num < cap; i++) {
+        if (!read_at(s_ext_ch[CH_PHDR].off + (size_t)i * 38, ph, 38)) {
+            continue;
+        }
         /* phdr layout: name(20) program(2) bank(2) bag(2) ... */
         s_presets[i].program = rd16(ph + 20);
         s_presets[i].bank = rd16(ph + 22);
         uint16_t b0 = rd16(ph + 24);
-        uint16_t b1 = rd16(phdr + (size_t)(i + 1) * 38 + 24);
-        if (b1 > pbag_entries) {
+        uint16_t b1;
+        if (i + 1 < phdr_entries) {
+            uint8_t nh[38];
+            if (!read_at(s_ext_ch[CH_PHDR].off + (size_t)(i + 1) * 38, nh, 38)) {
+                continue;
+            }
+            b1 = rd16(nh + 24);
+        } else {
             b1 = (uint16_t)pbag_entries;
         }
+        if (b1 > pbag_entries) b1 = (uint16_t)pbag_entries;
         s_presets[i].first = (uint16_t)s_pzone_num;
-        for (uint16_t b = b0; b < b1; b++) {
+
+        for (uint16_t b = b0; b < b1 && s_pzone_num < cap; b++) {
+            uint16_t g0, g1;
+            uint8_t q[2];
+            if (!read_at(s_ext_ch[CH_PBAG].off + (size_t)b * 4, q, 2)) continue;
+            g0 = (uint16_t)(q[0] | (q[1] << 8));
+            if (!read_at(s_ext_ch[CH_PBAG].off + ((size_t)b + 1) * 4, q, 2)) continue;
+            g1 = (uint16_t)(q[0] | (q[1] << 8));
             sf_pzone_t z;
-            if (build_pzone(pbag, pgen, pgen_entries, b, &z)) {
+            if (build_pzone_win(g0, g1, &pgenw, s_inst_num, &z)) {
                 s_pzones[s_pzone_num++] = z;
             }
         }
         s_presets[i].count = (uint16_t)(s_pzone_num - s_presets[i].first);
     }
-    free(pbag); free(phdr); free(pgen);
     return true;
 }
 
@@ -757,7 +955,10 @@ esp_err_t ext_sf2_select(int idx)
     bool oki = oks && index_instruments();
     bool okp = oki && index_presets();
     if (!okp) {
-        ESP_LOGE(TAG, "index failed for %s", b->path);
+        /* name the exact stage so a bad bank can be diagnosed from the
+         * serial log without a debugger */
+        ESP_LOGE(TAG, "index failed for %s (chunks=%d samples=%d insts=%d presets=%d)",
+                 b->path, (int)okc, (int)oks, (int)oki, (int)okp);
         free_index();
         fclose(s_file);
         s_file = NULL;

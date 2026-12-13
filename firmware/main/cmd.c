@@ -184,19 +184,10 @@ static void handle_line(char *line)
                  (int)bank_ready());
         break;
     }
-    case 'B': {   /* debug: list + try loading the cached external bank */
-        ext_sf2_bank_t list[EXT_SF2_MAX_BANKS];
-        int n = ext_sf2_cached(list, EXT_SF2_MAX_BANKS);
-        ESP_LOGI(TAG, "ext banks cached=%d", n);
-        for (int i = 0; i < n; i++) {
-            ESP_LOGI(TAG, "  [%d] '%s' size=%u path=%s", i, list[i].name,
-                     (unsigned)list[i].file_size, list[i].path);
-        }
-        if (n > 0) {
-            esp_err_t e = ext_sf2_select(0);
-            ESP_LOGI(TAG, "ext_sf2_select(0) -> %s active=%d name=%s",
-                     esp_err_to_name(e), (int)ext_sf2_active(), ext_sf2_name());
-        }
+    case 'B': {   /* debug: try loading cached bank 0 (small stack footprint) */
+        esp_err_t e = ext_sf2_select(0);
+        ESP_LOGI(TAG, "ext_sf2_select(0) -> %s name=%s",
+                 esp_err_to_name(e), ext_sf2_name());
         break;
     }
     case 'r':
