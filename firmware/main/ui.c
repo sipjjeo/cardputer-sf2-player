@@ -901,7 +901,23 @@ static void bank_page_load(void)
     esp_err_t err = ext_sf2_select(s_bank_sel);
     if (err != ESP_OK) {
         bank_resume();         /* put the built-in bank back */
-        ui_toast("LOAD FAILED");
+        /* Show the reason on screen so a bad/unsupported bank can be
+         * diagnosed without a serial monitor.
+         *   INVALID_STATE = SF2 parsed but its chunk layout/format is not
+         *                   supported (the common case for random banks)
+         *   NOT_FOUND     = file vanished between the boot scan and now
+         *   NO_MEM        = not enough RAM to build the index */
+        const char *why;
+        switch (err) {
+        case ESP_ERR_INVALID_STATE: why = "BAD FORMAT"; break;
+        case ESP_ERR_NOT_FOUND:     why = "NO FILE"; break;
+        case ESP_ERR_NO_MEM:        why = "NO RAM"; break;
+        case ESP_ERR_INVALID_SIZE:  why = "TOO BIG"; break;
+        default:                    why = "ERR"; break;
+        }
+        char msg[32];
+        snprintf(msg, sizeof(msg), "LOAD FAIL: %s (%d)", why, (int)err);
+        ui_toast(msg);
         return;
     }
     char b[48];

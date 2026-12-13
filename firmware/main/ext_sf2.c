@@ -339,6 +339,58 @@ static bool find_chunks(uint32_t file_size)
     }
 
     if (ch[CH_SMPL].size == 0) {
+        /* Some SoundFonts (especially ones from older tools) have chunk
+         * sizes that make the strict RIFF walk above bail out early. Fall
+         * back to a signature scan for the chunks we actually need. Read in
+         * blocks and remember each header's absolute offset; the payload
+         * size follows the 4-byte id. */
+        ESP_LOGW(TAG, "strict RIFF walk found no smpl, falling back to scan");
+        const uint32_t step = 4096;
+        uint8_t *buf = malloc(step + 8);
+        if (!buf) {
+            return false;
+        }
+        const char *want[] = { "smpl", "shdr", "phdr", "pbag", "pgen",
+                               "inst", "ibag", "igen" };
+        const int nwant = (int)(sizeof(want) / sizeof(want[0]));
+        for (uint32_t off = 0; off + 8 <= file_size; off += step) {
+            uint32_t n = file_size - off;
+            if (n > step + 8) {
+                n = step + 8;
+            }
+            if (!read_at(off, buf, n)) {
+                break;
+            }
+            for (uint32_t k = 0; k + 8 <= n; k++) {
+                for (int i = 0; i < nwant; i++) {
+                    if (memcmp(buf + k, want[i], 4) == 0) {
+                        uint32_t sz = (uint32_t)buf[k + 4] |
+                                      ((uint32_t)buf[k + 5] << 8) |
+                                      ((uint32_t)buf[k + 6] << 16) |
+                                      ((uint32_t)buf[k + 7] << 24);
+                        uint32_t abs = off + k;
+                        int ci = -1;
+                        for (int j = 0; j < CH_NUM; j++) {
+                            if (memcmp(want[i], k_ids[j], 4) == 0) { ci = j; break; }
+                        }
+                        if (ci >= 0 && ch[ci].off == 0 && sz != 0 &&
+                            sz <= file_size - abs - 8) {
+                            ch[ci].off = abs + 8;
+                            ch[ci].size = sz;
+                            if (ci == CH_SMPL) {
+                                s_smpl_data_off = abs + 8;
+                                s_smpl_size = sz;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        free(buf);
+    }
+
+    if (ch[CH_SMPL].size == 0) {
         ESP_LOGE(TAG, "no smpl chunk");
         return false;
     }
