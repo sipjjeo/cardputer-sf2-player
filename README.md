@@ -95,6 +95,14 @@ SD 卡 FAT32，`.mid` 丢根目录或 `midi\` 子目录，插卡上电。
 - 索引进 RAM（约 45 KB），采样按需从卡上读进 72 KB 共享缓冲池，同一采样多声部只读一份；
 - 采样读取在 MIDI 任务里做，不影响 I2S 输出。
 
+拷库（USB 传输功能已移除，用读卡器）：
+
+```bash
+python tools/copy_banks_to_card.py --list                 # 看有哪些盘
+python tools/copy_banks_to_card.py --drive E: --only GM_Roland
+python tools/copy_banks_to_card.py --drive E: --all       # 20 个库约 66 MB
+```
+
 细节见 `docs\BANKS.md`。
 
 ## 四、串口（115200）
