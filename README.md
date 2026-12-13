@@ -48,14 +48,14 @@ SD 卡 FAT32，`.mid` 丢根目录或 `midi\` 子目录，插卡上电。
 | --- | --- |
 | `ENTER` | 播放选中曲目 |
 | `SPC` | 暂停 / 继续（冻结式，位置与包络原样保留） |
-| `TAB` | 下一页，六页循环 |
+| `TAB` | 下一页，四页循环 |
 | `ESC` | 回播放页 |
 | `↑ ↓` | 选曲目 / 菜单项 |
 | `← →` | 调参数（速度、FX） |
 | `1` `2` `3` | 直接发 GM / GS / XG Reset |
 | 摇一摇 | 换皮肤（4 套） |
 
-六页：**PLAYER**（16 通道电平 + 示波器 + 进度）、**SYSTEM**（采样率/堆/复音/库信息）、**SYSEX LOG**、**SYSEX RESET**（GM/GS/XG 三张卡）、**PLAY FX**（混响 / Echo / 变速）、**LIBRARY**。
+四页：**PLAYER**（16 通道电平 + 示波器 + 进度）、**SYSEX RESET**（GM/GS/XG 三张卡）、**PLAY FX**（混响 / Echo / 变速）、**LIBRARY**。
 
 ## 三、这个包里的音色库
 
@@ -86,24 +86,7 @@ SD 卡 FAT32，`.mid` 丢根目录或 `midi\` 子目录，插卡上电。
 
 全部 ≤ 6,225,920 B，都能直接烧。**注意**：这些库一次只能烧一个到 6 MB 分区，换库用工具重烧即可（约 10 秒），不是同时装入。FluidR3_GS 只有 33 音色且缺 GM bank0，标准 GM MIDI 可能无声，仅作备选。**音色库版权归各自作者**，这里只做本地收集，请勿二次分发；正式使用请到原始发布页确认授权。
 
-### 外挂音色库（v0.8）
-
-固件也能**直接从 TF 卡加载 `.sf2`**：把库放进卡上的 `/sf2/`（或 `/midi/`、卡根目录），开机后到 **第 6 页 SOUNDFONT**，`↑↓` 选、`ENT` 加载，立即生效，不用烧录。
-
-- flash 里的内置库始终保留，随时切回；
-- 同一张卡上可以放多个库，列表里任选；
-- 索引进 RAM（约 45 KB），采样按需从卡上读进 72 KB 共享缓冲池，同一采样多声部只读一份；
-- 采样读取在 MIDI 任务里做，不影响 I2S 输出。
-
-拷库（USB 传输功能已移除，用读卡器）：
-
-```bash
-python tools/copy_banks_to_card.py --list                 # 看有哪些盘
-python tools/copy_banks_to_card.py --drive E: --only GM_Roland
-python tools/copy_banks_to_card.py --drive E: --all       # 20 个库约 66 MB
-```
-
-细节见 `docs\BANKS.md`。
+细节见 `docs\BANKS.md`。换库用 `换库烧录工具_6MB.exe` 把选中的 `.sf2` 烧到 6 MB soundfile 分区（约 10 秒），固件以 `esp_partition_mmap` 零拷贝方式加载，index 常驻 RAM，不依赖 TF 卡。
 
 ## 四、串口（115200）
 
