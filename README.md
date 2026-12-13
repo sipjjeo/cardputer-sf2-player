@@ -7,7 +7,7 @@
 换库烧录工具_6MB.exe      同上，横幅标注 6MB 分区，二者同一构建
 flash_app.bat             烧固件（可拖参数：flash_app.bat COM8）
 firmware\                 app / bootloader / 分区表
-sf2\                      10 个可直接用的音色库
+sf2\                      20 个可直接用的音色库
 docs\                     架构、硬件、串口、UI、音色库文档
 SHA256SUMS.txt            全部文件的校验和
 ```
@@ -59,20 +59,32 @@ SD 卡 FAT32，`.mid` 丢根目录或 `midi\` 子目录，插卡上电。
 
 ## 三、这个包里的音色库
 
-| 文件 | 体积 | 特点 |
-| --- | --- | --- |
-| `TimGM6mb.sf2` | 5.69 MB | 最接近默认 GM 的一套，钢琴/弦乐均衡，**推荐先用这个** |
-| `4gmgsmt.sf2` | 3.98 MB | GS 味更足，鼓组好，体积友好 |
-| `GM_Roland.sf2` | 3.21 MB | Roland SC 系列风格 |
-| `SC-55 Deemster [GZDoom].sf2` | 3.13 MB | SC-55 复刻，游戏 MIDI 对味 |
-| `Eternal Hydrogen II - 3MGMGS.sf2` | 3.13 MB | 3 MB 级 GM/GS，空间省一半 |
-| `SCC1_Florestan_Basic_GM_GS.sf2` | 3.12 MB | SCC-1 基础集，GS 味道正 |
-| `Microsoft GS Wavetable Synth.sf2` | 3.06 MB | Windows 自带软波表采样 |
-| `2MBGMGSMT.sf2` | 1.99 MB | 2 MB 极限小 |
-| `2mb_gmgs.sf2` | 1.98 MB | 同上，另一份 |
-| `Gervill.sf2` | 1.79 MB | Java 软音源，最小 |
+双击 `换库烧录工具_6MB.exe` 后输入 `--list` 可列出下面全部 20 个库（含每个库的 RAM 占用与 presets/zones 数）。
 
-全部 ≤ 6,225,920 B，都能直接烧。**音色库版权归各自作者**，这里只做本地收集，请勿二次分发；正式使用请到原始发布页确认授权。
+| # | 文件 | 体积 | presets/zones | 特点 |
+| --- | --- | --- | --- | --- |
+| 1 | `2MBGMGSMT.sf2` | 1.99 MB | 328/3098 | 2 MB 级 GM/GS |
+| 2 | `2mb_gmgs.sf2` | 1.98 MB | 328/3098 | 同上，另一份 |
+| 3 | `44GMgsmt.sf2` | 3.98 MB | 329/4375 | 4 MB GM/GS 经典集 |
+| 4 | `4gmgsmt.sf2` | 3.98 MB | 329/4375 | GS 味更足，鼓组好，体积友好 |
+| 5 | `Ct4mgm.sf2` | 3.98 MB | 329/4375 | 与 #3/#4 同内容，不同命名 |
+| 6 | `ESS Tech 3 MB GM.sf2` | 3.01 MB | 129/475 | 结构极简，RAM 占用最低(17 KB) |
+| 7 | `Eternal Hydrogen II - 3MGMGS.sf2` | 3.13 MB | 251/2141 | 3 MB 级 GM/GS，空间省一半 |
+| 8 | `FluidR3_GS.sf2` | 3.05 MB | 33/165 | Fluid R3 GS 子集，RAM 最省(4.7 KB)，但只有 33 音色、缺 GM bank0 |
+| 9 | `Gervill.sf2` | 1.79 MB | 129/260 | Java 软音源，最小 |
+| 10 | `GM.sf2` | 3.06 MB | 235/1724 | 标准 GM 集 |
+| 11 | `GM_Roland.sf2` | 3.21 MB | 280/3203 | Roland SC 系列风格 |
+| 12 | `Industrial_Dance_PC.sf2` | 4.07 MB | 129/3104 | 电子/舞曲风格 |
+| 13 | `Microsoft GS Wavetable Synth.sf2` | 3.06 MB | 235/1724 | Windows 自带软波表采样 |
+| 14 | `SC-55 Deemster [GZDoom].sf2` | 3.13 MB | 235/1331 | SC-55 复刻，游戏 MIDI 对味 |
+| 15 | `SCC1T2.sf2` | 3.13 MB | 235/1331 | Roland SCC-1 音色 |
+| 16 | `SCC1_Florestan_Basic_GM_GS.sf2` | 3.12 MB | 235/1332 | SCC-1 基础集，GS 味道正 |
+| 17 | `TimGM6mb.sf2` | 5.69 MB | 136/2063 | 最接近默认 GM，钢琴/弦乐均衡，**推荐先用这个** |
+| 18 | `Yamaha DB50XG Presets.sf2` | 3.68 MB | 482/3105 | Yamaha DB50XG 预设 |
+| 19 | `Yamaha XG sound set re-map.sf2` | 3.67 MB | 482/3105 | Yamaha XG 重映射集 |
+| 20 | `Yamaha XG.sf2` | 3.86 MB | 482/3105 | Yamaha XG 全套 |
+
+全部 ≤ 6,225,920 B，都能直接烧。**注意**：这些库一次只能烧一个到 6 MB 分区，换库用工具重烧即可（约 10 秒），不是同时装入。FluidR3_GS 只有 33 音色且缺 GM bank0，标准 GM MIDI 可能无声，仅作备选。**音色库版权归各自作者**，这里只做本地收集，请勿二次分发；正式使用请到原始发布页确认授权。
 
 ## 四、串口（115200）
 
