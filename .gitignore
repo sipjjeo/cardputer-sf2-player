@@ -1,0 +1,35 @@
+# build output
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig.old
+firmware/*.bin
+firmware/dependencies.lock
+
+# generated soundfile partition images (rebuildable from sf2/ via
+# tools/make_bank_image.py)
+build/
+banktool/build/
+
+# scratch scripts used during development
+_patch_*.py
+p[0-9]*.py
+patch_*.py
+__pycache__/
+*.pyc
+
+# flash logs
+_auto_flash*.log
+_flash_*.log
+_*.log
+
+# local toolchain scratch
+host_sim/*.exe
+host_sim/*.o
+host_sim/*.wav
+host_sim/out_*.wav
+
+# backups
+_backup_*/
+
+# workbuddy
+.workbuddy/

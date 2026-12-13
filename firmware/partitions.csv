@@ -1,0 +1,7 @@
+# Cardputer-ADV SF2 MIDI Player partition table (8MB flash, no OTA)
+# storage/spiffs was dropped: nothing used it, and the 2.6MB went to the bank
+# Name,     Type, SubType,  Offset,    Size,      Flags
+nvs,        data, nvs,      0x9000,    0x6000,
+phy_init,   data, phy,      0xF000,    0x1000,
+factory,    app,  factory,  0x10000,   0x200000,
+soundfile,  data, 0xff,     0x210000,  0x5F0000,

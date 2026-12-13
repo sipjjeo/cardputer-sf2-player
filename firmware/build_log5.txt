@@ -1,0 +1,254 @@
+Executing action: all (aliases: build)
+Running ninja in directory C:\Users\dx\Doubao\chats\2026-12-10\new-chat-5\cardputer-sf2-player\firmware\build
+Executing "ninja all"...
+[1/9] Performing build step for 'bootloader'
+[1/1] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\Users\dx\Doubao\chats\2026-12-10\new-chat-5\cardputer-sf2-player\firmware\build\bootloader\esp-idf\esptool_py && C:\Espressif\python_env\idf5.4_py3.12_env\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v5.4.1/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x0 C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/build/bootloader/bootloader.bin"
+Bootloader binary size 0x57c0 bytes. 0x2840 bytes (31%) free.
+[2/9] No install step for 'bootloader'
+[3/9] Completed 'bootloader'
+[4/9] Building C object esp-idf/main/CMakeFiles/__idf_main.dir/ui.c.obj
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c: In function 'mk_obj':
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:133:5: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  133 |     lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+      |     ^~~~~~~~~~~~~~~~~~
+In file included from C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/lvgl.h:21,
+                 from C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/lvgl.h:1,
+                 from C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/board.h:8,
+                 from C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:14:
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:134:5: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  134 |     lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+      |     ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c: In function 'build_player_screen':
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:263:5: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  263 |     lv_obj_remove_flag(s_scr_player, LV_OBJ_FLAG_SCROLLABLE);
+      |     ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:342:9: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  342 |         lv_obj_remove_flag(arc, LV_OBJ_FLAG_CLICKABLE);
+      |         ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:349:9: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  349 |         lv_obj_add_flag(arc, LV_OBJ_FLAG_HIDDEN);
+      |         ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:420:5: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  420 |     lv_obj_add_flag(s_lbl_toast, LV_OBJ_FLAG_HIDDEN);
+      |     ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c: In function 'build_browser_screen':
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:426:5: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  426 |     lv_obj_remove_flag(s_scr_browser, LV_OBJ_FLAG_SCROLLABLE);
+      |     ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:445:9: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  445 |         lv_obj_add_flag(s_brow_accent[i], LV_OBJ_FLAG_HIDDEN);
+      |         ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c: In function 'build_info_screen':
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:461:5: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  461 |     lv_obj_remove_flag(s_scr_info, LV_OBJ_FLAG_SCROLLABLE);
+      |     ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c: In function 'build_sysex_screen':
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:485:5: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  485 |     lv_obj_remove_flag(s_scr_sysex, LV_OBJ_FLAG_SCROLLABLE);
+      |     ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c: In function 'refresh_browser':
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:615:13: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  615 |             lv_obj_add_flag(s_brow_rows[i], LV_OBJ_FLAG_HIDDEN);
+      |             ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:618:9: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  618 |         lv_obj_remove_flag(s_brow_rows[i], LV_OBJ_FLAG_HIDDEN);
+      |         ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:625:13: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  625 |             lv_obj_remove_flag(s_brow_accent[i], LV_OBJ_FLAG_HIDDEN);
+      |             ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:627:13: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  627 |             lv_obj_add_flag(s_brow_accent[i], LV_OBJ_FLAG_HIDDEN);
+      |             ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c: In function 'apply_skin':
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:693:13: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  693 |             lv_obj_add_flag(s_well[ch], LV_OBJ_FLAG_HIDDEN);
+      |             ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:694:13: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  694 |             lv_obj_add_flag(s_bar_fill[ch], LV_OBJ_FLAG_HIDDEN);
+      |             ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:695:13: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  695 |             lv_obj_add_flag(s_bar_peak[ch], LV_OBJ_FLAG_HIDDEN);
+      |             ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:696:13: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  696 |             lv_obj_add_flag(s_lbl_prog[ch], LV_OBJ_FLAG_HIDDEN);
+      |             ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:697:13: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  697 |             lv_obj_remove_flag(s_arc[ch], LV_OBJ_FLAG_HIDDEN);
+      |             ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:704:9: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  704 |         lv_obj_add_flag(s_arc[ch], LV_OBJ_FLAG_HIDDEN);
+      |         ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:705:9: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  705 |         lv_obj_remove_flag(s_well[ch], LV_OBJ_FLAG_HIDDEN);
+      |         ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:706:9: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  706 |         lv_obj_remove_flag(s_bar_fill[ch], LV_OBJ_FLAG_HIDDEN);
+      |         ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:707:9: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  707 |         lv_obj_remove_flag(s_bar_peak[ch], LV_OBJ_FLAG_HIDDEN);
+      |         ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:708:9: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  708 |         lv_obj_remove_flag(s_lbl_prog[ch], LV_OBJ_FLAG_HIDDEN);
+      |         ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c: In function 'apply_meter_frame':
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:785:13: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  785 |             lv_obj_add_flag(s_bar_fill[ch], LV_OBJ_FLAG_HIDDEN);
+      |             ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:787:13: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  787 |             lv_obj_remove_flag(s_bar_fill[ch], LV_OBJ_FLAG_HIDDEN);
+      |             ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:804:17: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  804 |                 lv_obj_add_flag(s_bar_peak[ch], LV_OBJ_FLAG_HIDDEN);
+      |                 ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:806:17: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  806 |                 lv_obj_remove_flag(s_bar_peak[ch], LV_OBJ_FLAG_HIDDEN);
+      |                 ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:815:17: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  815 |                 lv_obj_add_flag(s_bar_peak[ch], LV_OBJ_FLAG_HIDDEN);
+      |                 ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:817:17: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  817 |                 lv_obj_remove_flag(s_bar_peak[ch], LV_OBJ_FLAG_HIDDEN);
+      |                 ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:833:17: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  833 |                 lv_obj_add_flag(s_bar_peak[ch], LV_OBJ_FLAG_HIDDEN);
+      |                 ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:835:17: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  835 |                 lv_obj_remove_flag(s_bar_peak[ch], LV_OBJ_FLAG_HIDDEN);
+      |                 ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c: In function 'tick_cb':
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:1020:9: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+ 1020 |         lv_obj_add_flag(s_lbl_toast, LV_OBJ_FLAG_HIDDEN);
+      |         ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c: In function 'ui_toast':
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:1128:5: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+ 1128 |     lv_obj_remove_flag(s_lbl_toast, LV_OBJ_FLAG_HIDDEN);
+      |     ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c: In function 'ui_init':
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/main/ui.c:1232:5: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+ 1232 |     lv_obj_add_flag(s_lbl_toast, LV_OBJ_FLAG_HIDDEN);
+      |     ^~~~~~~~~~~~~~~
+C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+[5/9] Linking C static library esp-idf\main\libmain.a
+[6/9] Generating ld/sections.ld
+[7/9] Linking CXX executable cardputer_sf2_player.elf
+[8/9] Generating binary image from built executable
+esptool.py v4.14.0
+Creating esp32s3 image...
+Merged 2 ELF sections
+Successfully created esp32s3 image.
+Generated C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/build/cardputer_sf2_player.bin
+[9/9] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\Users\dx\Doubao\chats\2026-12-10\new-chat-5\cardputer-sf2-player\firmware\build\esp-idf\esptool_py && C:\Espressif\python_env\idf5.4_py3.12_env\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v5.4.1/components/partition_table/check_sizes.py --offset 0x8000 partition --type app C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/build/partition_table/partition-table.bin C:/Users/dx/Doubao/chats/2026-12-10/new-chat-5/cardputer-sf2-player/firmware/build/cardputer_sf2_player.bin"
+cardputer_sf2_player.bin binary size 0xce2f0 bytes. Smallest app partition is 0x200000 bytes. 0x131d10 bytes (60%) free.
+
+Project build complete. To flash, run:
+ idf.py flash
+or
+ idf.py -p PORT flash
+or
+ python -m esptool --chip esp32s3 -b 460800 --before default_reset --after hard_reset write_flash --flash_mode dio --flash_size 8MB --flash_freq 80m 0x0 build\bootloader\bootloader.bin 0x8000 build\partition_table\partition-table.bin 0x10000 build\cardputer_sf2_player.bin
+or from the "C:\Users\dx\Doubao\chats\2026-12-10\new-chat-5\cardputer-sf2-player\firmware\build" directory
+ python -m esptool --chip esp32s3 -b 460800 --before default_reset --after hard_reset write_flash "@flash_args"

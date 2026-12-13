@@ -1,0 +1,236 @@
+bank,program,name,instrument,sample_zones
+0,0,Piano 1,0,10
+8,0,Qiano 1,1,10
+16,0,Piano 1d,2,10
+0,1,Piano 2,3,10
+8,1,Qiano 2,4,10
+0,2,Piano 3,5,10
+8,2,Qiano 3,6,10
+0,3,Honky-tonk,7,4
+8,3,Ionky-tonk,8,4
+0,4,E.Piano 1,9,4
+8,4,Detuned EP 1,10,2
+16,4,E.Piano 1v,11,4
+24,4,60's E.Piano,12,6
+0,5,E.Piano 2,13,6
+8,5,Detuned EP 2,14,1
+16,5,E.Piano 2v,15,7
+0,6,Harpsichord,16,4
+8,6,Coupled Hps.,17,4
+16,6,Iarpsichord,18,4
+24,6,Harpsi.o,19,4
+0,7,Clav.,20,4
+0,8,Celesta,21,2
+0,9,Glockenspiel,22,3
+0,10,Music Box,23,2
+0,11,Vibraphone,24,5
+8,11,Wibraphone,25,5
+0,12,Marimba,26,2
+8,12,Narimba,27,2
+0,13,Xylophone,28,2
+0,14,Tubular-bell,29,1
+8,14,Church Bell,30,1
+9,14,Carillon,31,1
+0,15,Santur,32,1
+0,16,Organ 1,33,2
+8,16,Detuned Or.1,34,1
+16,16,60's Organ 1,35,1
+32,16,Organ 4,36,2
+0,17,Organ 2,37,3
+8,17,Detuned Or.2,38,3
+32,17,Organ 5,39,2
+0,18,Organ 3,40,3
+0,19,Church Org.1,41,3
+8,19,Church Org.2,42,4
+16,19,Church Org.3,43,4
+0,20,Reed Organ,44,3
+0,21,Accordion Fr,45,2
+8,21,Accordion It,46,3
+0,22,Harmonica,47,5
+0,23,Bandoneon,48,4
+0,24,Nylon-str.Gt,49,6
+8,24,Ukulele,50,6
+16,24,Nylon Gt.o,51,6
+32,24,Nylon Gt.2,52,6
+0,25,Steel-str.Gt,53,6
+8,25,12-str.Gt,54,4
+16,25,Mandolin,55,6
+0,26,Jazz Gt.,56,7
+8,26,Hawaiian Gt.,57,6
+0,27,Clean Gt.,58,4
+8,27,Chorus Gt.,59,4
+0,28,Muted Gt.,60,5
+8,28,Funk Gt.,61,5
+16,28,Funk Gt.2,62,5
+0,29,Overdrive Gt,63,8
+0,30,DistortionGt,64,7
+8,30,Feedback Gt.,65,7
+0,31,Gt.Harmonics,66,1
+8,31,Gt. Feedback,67,3
+0,32,Acoustic Bs.,68,4
+0,33,Fingered Bs.,69,3
+0,34,Picked Bs.,70,6
+0,35,Fretless Bs.,71,6
+0,36,Slap Bass 1,72,2
+0,37,Slap Bass 2,73,2
+0,38,Synth Bass 1,74,3
+1,38,SynthBass101,75,2
+8,38,Synth Bass 3,76,3
+0,39,Synth Bass 2,77,4
+8,39,Synth Bass 4,78,3
+16,39,Rubber Bass,79,2
+0,40,Violin,80,7
+8,40,Slow Violin,81,8
+0,41,Viola,82,8
+0,42,Cello,83,6
+0,43,Contrabass,84,6
+0,44,Tremolo Str,85,3
+0,45,PizzicatoStr,86,2
+0,46,Harp,87,4
+0,47,Timpani,88,1
+0,48,Strings,89,3
+8,48,Orchestra,90,3
+0,49,Slow Strings,91,3
+0,50,Syn.Strings1,92,3
+8,50,Syn.Strings3,93,4
+0,51,Syn.Strings2,94,3
+0,52,Choir Aahs,95,2
+32,52,Choir Aahs 2,96,2
+0,53,Voice Oohs,97,3
+0,54,SynVox,98,2
+0,55,OrchestraHit,99,1
+0,56,Trumpet,100,9
+0,57,Trombone,101,9
+1,57,Trombone 2,102,7
+0,58,Tuba,103,7
+0,59,MutedTrumpet,104,6
+0,60,French Horns,105,3
+1,60,Fr.Horn 2,106,3
+0,61,Brass 1,107,3
+8,61,Brass 2,108,3
+0,62,Synth Brass1,109,5
+8,62,Synth Brass3,110,5
+16,62,AnalogBrass1,111,5
+0,63,Synth Brass2,112,3
+8,63,Synth Brass4,113,3
+16,63,AnalogBrass2,114,3
+0,64,Soprano Sax,115,6
+0,65,Alto Sax,116,8
+0,66,Tenor Sax,117,7
+0,67,Baritone Sax,118,3
+0,68,Oboe,119,4
+0,69,English Horn,120,3
+0,70,Bassoon,121,2
+0,71,Clarinet,122,5
+0,72,Piccolo,123,1
+0,73,Flute,124,3
+0,74,Recorder,125,2
+0,75,Pan Flute,126,2
+0,76,Bottle Blow,127,1
+0,77,Shakuhachi,128,3
+0,78,Whistle,129,3
+0,79,Ocarina,130,1
+0,80,Square Wave,131,6
+1,80,Square,132,3
+8,80,Sine Wave,133,2
+0,81,Saw Wave,134,3
+1,81,Saw,135,4
+8,81,Doctor Solo,136,2
+0,82,Syn.Calliope,137,3
+0,83,Chiffer Lead,138,1
+0,84,Charang,139,2
+0,85,Solo Vox,140,1
+0,86,5th Saw Wave,141,1
+0,87,Bass & Lead,142,2
+0,88,Fantasia,143,2
+0,89,Warm Pad,144,1
+0,90,Polysynth,145,3
+0,91,Space Voice,146,1
+0,92,Bowed Glass,147,4
+0,93,Metal Pad,148,4
+0,94,Halo Pad,149,3
+0,95,Sweep Pad,150,3
+0,96,Ice Rain,151,2
+0,97,Soundtrack,152,2
+0,98,Crystal,153,2
+1,98,Syn Mallet,154,3
+0,99,Atmosphere,155,1
+0,100,Brightness,156,2
+0,101,Goblin,157,1
+0,102,Echo Drops,158,3
+1,102,Echo Bell,159,4
+2,102,Echo Pan,160,3
+0,103,Star Theme,161,1
+0,104,Sitar,162,2
+1,104,Sitar 2,163,2
+0,105,Banjo,164,5
+0,106,Shamisen,165,2
+0,107,Koto,166,1
+8,107,Taisho Koto,167,2
+0,108,Kalimba,168,2
+0,109,Bagpipe,169,5
+0,110,Fiddle,170,5
+0,111,Shanai,171,4
+0,112,Tinkle Bell,172,1
+0,113,Agogo,173,1
+0,114,Steel Drums,174,1
+0,115,Woodblock,175,1
+8,115,Castanets,176,1
+0,116,Taiko,177,1
+8,116,Concert BD,178,1
+0,117,Melo. Tom 1,179,1
+8,117,Melo. Tom 2,180,1
+0,118,Synth Drum,181,1
+8,118,808 Tom,182,1
+9,118,Elec Perc.,183,1
+0,119,Reverse Cym.,184,1
+0,120,Gt.FretNoise,185,1
+1,120,Gt.Cut Noise,186,2
+2,120,String Slap,187,1
+0,121,Breath Noise,188,3
+1,121,Fl.Key Click,189,1
+0,122,Seashore,190,1
+1,122,Rain,191,1
+2,122,Thunder,192,1
+3,122,Wind,193,1
+4,122,Stream,194,1
+5,122,Bubble,195,1
+0,123,Bird,196,1
+1,123,Dog,197,1
+2,123,Horse-Gallop,198,1
+3,123,Bird 2,199,1
+0,124,Telephone 1,200,1
+1,124,Telephone 2,201,1
+2,124,DoorCreaking,202,1
+3,124,Door,203,1
+4,124,Scratch,204,1
+5,124,Wind Chimes,205,1
+0,125,Helicopter,206,1
+1,125,Car-Engine,207,1
+2,125,Car-Stop,208,1
+3,125,Car-Pass,209,1
+4,125,Car-Crash,210,1
+5,125,Siren,211,1
+6,125,Train,212,1
+7,125,Jetplane,213,1
+8,125,Starship,214,1
+9,125,Burst Noise,215,1
+0,126,Applause,216,1
+1,126,Laughing,217,1
+2,126,Screaming,218,1
+3,126,Punch,219,1
+4,126,Heart Beat,220,1
+5,126,Footsteps,221,1
+0,127,Gun Shot,222,1
+1,127,Machine Gun,223,1
+2,127,Lasergun,224,1
+3,127,Explosion,225,1
+128,0,Standard,226,45
+128,8,Room,227,45
+128,16,Power,228,45
+128,24,Electronic,229,43
+128,25,TR-808,230,41
+128,32,Jazz,231,45
+128,40,Brush,232,45
+128,48,Prchestra,233,37
+128,56,SFX,234,42
