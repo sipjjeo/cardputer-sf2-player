@@ -19,7 +19,6 @@
 #include "player.h"
 #include "synth.h"
 #include "ui.h"
-#include "ext_sf2.h"
 
 static const char *TAG = "cmd";
 
@@ -182,12 +181,6 @@ static void handle_line(char *line)
         ESP_LOGI(TAG, "heap: free=%u big=%u bank=%d", (unsigned)esp_get_free_heap_size(),
                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
                  (int)bank_ready());
-        break;
-    }
-    case 'B': {   /* debug: try loading cached bank 0 (small stack footprint) */
-        esp_err_t e = ext_sf2_select(0);
-        ESP_LOGI(TAG, "ext_sf2_select(0) -> %s name=%s",
-                 esp_err_to_name(e), ext_sf2_name());
         break;
     }
     case 'r':

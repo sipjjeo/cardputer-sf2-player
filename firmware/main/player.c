@@ -22,7 +22,6 @@ static SemaphoreHandle_t s_lock;
 static volatile player_state_t s_state;
 static volatile bool s_paused;
 static volatile uint32_t s_gen;   /* bumped on every stop/start, kills stale players */
-static volatile uint32_t s_active_tasks;  /* sequencer tasks still running */
 static volatile uint32_t s_dur_ms;
 static volatile uint32_t s_pos_ms;
 static volatile uint32_t s_note_count;
@@ -361,7 +360,6 @@ static void player_task(void *arg)
     bool natural_end = false;   /* v0.8: true when the whole track streamed out */
     xSemaphoreTake(s_lock, portMAX_DELAY);
     gen = s_gen;
-    s_active_tasks++;
     xSemaphoreGive(s_lock);
 
     smf_stream_t *st = NULL;
@@ -492,11 +490,6 @@ cleanup:
     if (natural_end && s_end_cb) {
         s_end_cb();
     }
-    xSemaphoreTake(s_lock, portMAX_DELAY);
-    if (s_active_tasks > 0) {
-        s_active_tasks--;
-    }
-    xSemaphoreGive(s_lock);
     vTaskDelete(NULL);
 }
 
@@ -564,23 +557,6 @@ void player_stop(void)
     xSemaphoreGive(s_lock);
     synth_set_freeze(false);
     synth_all_notes_off();
-}
-
-void player_stop_sync(void)
-{
-    player_stop();
-    /* The sequencer notices the bumped generation at the top of its loop,
-     * then spends up to ~1.5 s letting release tails ring out. Wait for it
-     * to actually leave before the caller starts another SD-heavy job. */
-    for (int i = 0; i < 200; i++) {
-        xSemaphoreTake(s_lock, portMAX_DELAY);
-        uint32_t n = s_active_tasks;
-        xSemaphoreGive(s_lock);
-        if (n == 0) {
-            break;
-        }
-        vTaskDelay(pdMS_TO_TICKS(10));
-    }
 }
 
 player_state_t player_state(void)

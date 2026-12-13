@@ -5,7 +5,6 @@
 #include "bank.h"
 #include "board.h"
 #include "cmd.h"
-#include "ext_sf2.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_system.h"
@@ -41,14 +40,7 @@ void app_main(void)
     ESP_ERROR_CHECK(board_init());
 
     /* SD is optional: the player still works with the internal bank */
-    if (board_sd_mount() == ESP_OK) {
-        /* Scan for external SoundFonts exactly once, while nothing is
-         * playing: a FATFS directory walk on the SD SPI bus must not race
-         * the MIDI reader (the UI only ever reads this cached list). */
-        ext_sf2_bank_t banks[EXT_SF2_MAX_BANKS];
-        int n = ext_sf2_scan(banks, EXT_SF2_MAX_BANKS);
-        ESP_LOGI(TAG, "external soundfonts on card: %d", n);
-    } else {
+    if (board_sd_mount() != ESP_OK) {
         ESP_LOGW(TAG, "no SD card, library will be empty");
     }
 

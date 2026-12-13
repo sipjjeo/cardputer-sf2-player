@@ -16,7 +16,6 @@
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_system.h"
-#include "ext_sf2.h"
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "lvgl.h"
@@ -102,16 +101,11 @@ static int      s_play_pos = -1;              /* position within current order q
 
 static lv_obj_t *s_scr_player;
 static lv_obj_t *s_scr_browser;
-static lv_obj_t *s_scr_info;
-static lv_obj_t *s_scr_sysex;
 static lv_obj_t *s_scr_reset;
 static lv_obj_t *s_scr_fx;
-static lv_obj_t *s_scr_bank;        /* v0.8: external soundfont picker */
 
-static lv_obj_t *s_lbl_info_body;
-static lv_obj_t *s_lbl_sx_body;
-static int       s_page;   /* 0 player 1 system 2 sysex 3 reset 4 fx 5 bank 6 library */
-#define UI_PAGES 7
+static int       s_page;   /* 0 player 1 reset 2 fx 3 library */
+#define UI_PAGES 4
 static uint32_t  s_page_ms;
 
 static lv_obj_t *s_lbl_title;
@@ -121,18 +115,6 @@ static lv_obj_t *s_lbl_vol;
 static lv_obj_t *s_lbl_state;
 static lv_obj_t *s_lbl_toast;
 static lv_obj_t *s_lbl_mode;      /* v0.8: SEQ/SHUF + fav indicator on PLAYER */
-
-/* ---- v0.8 external soundfont picker ------------------------------------- */
-#define BANK_ROWS 5
-static ext_sf2_bank_t s_bank_list[EXT_SF2_MAX_BANKS];
-static int      s_bank_n;
-static int      s_bank_sel;          /* highlighted row */
-static int      s_bank_scroll;       /* first visible row */
-static lv_obj_t *s_bank_row[BANK_ROWS];
-static lv_obj_t *s_bank_name[BANK_ROWS];
-static lv_obj_t *s_bank_meta[BANK_ROWS];
-static lv_obj_t *s_bank_tag[BANK_ROWS];
-static lv_obj_t *s_bank_hdr;
 
 static lv_obj_t *s_bar_fill[16];
 static lv_obj_t *s_bar_peak[16];
@@ -647,55 +629,7 @@ static void build_browser_screen(void)
 
 /* page 2: system / soundfont facts, one multiline label keeps LVGL footprint
    tiny (this screen used to be an empty stub) */
-static void build_info_screen(void)
-{
-    s_scr_info = lv_obj_create(NULL);
-    lv_obj_remove_flag(s_scr_info, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(s_scr_info, lv_color_hex(C_BG), 0);
-    lv_obj_set_style_bg_opa(s_scr_info, LV_OPA_COVER, 0);
-    lv_obj_set_style_pad_all(s_scr_info, 0, 0);
-
-    lv_obj_t *t = mk_label(s_scr_info, "SYSTEM", F_MED, C_CYAN);
-    lv_obj_set_pos(t, 4, 0);
-    lv_obj_t *n = mk_label(s_scr_info, "2/7", F_TINY, C_DIM);
-    lv_obj_set_pos(n, 210, 3);
-    mk_obj(s_scr_info, 0, 19, 240, 1, C_LINE, 0);
-
-    s_lbl_info_body = mk_label(s_scr_info, "", F_TINY, C_TEXT);
-    lv_obj_set_pos(s_lbl_info_body, 5, 21);
-    lv_obj_set_width(s_lbl_info_body, 232);
-    lv_obj_set_style_text_line_space(s_lbl_info_body, 2, 0);
-
-    lv_obj_t *h = mk_label(s_scr_info, "TAB NEXT", F_TINY, C_DIM);
-    lv_obj_set_pos(h, 4, 120);
-}
-
-/* page 3: live SysEx view */
-static void build_sysex_screen(void)
-{
-    s_scr_sysex = lv_obj_create(NULL);
-    lv_obj_remove_flag(s_scr_sysex, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(s_scr_sysex, lv_color_hex(C_BG), 0);
-    lv_obj_set_style_bg_opa(s_scr_sysex, LV_OPA_COVER, 0);
-    lv_obj_set_style_pad_all(s_scr_sysex, 0, 0);
-
-    lv_obj_t *t = mk_label(s_scr_sysex, "SYSEX LOG", F_MED, C_MAGENTA);
-    lv_obj_set_pos(t, 4, 0);
-    lv_obj_t *n = mk_label(s_scr_sysex, "3/7", F_TINY, C_DIM);
-    lv_obj_set_pos(n, 210, 3);
-    mk_obj(s_scr_sysex, 0, 19, 240, 1, C_LINE, 0);
-
-    s_lbl_sx_body = mk_label(s_scr_sysex, "", F_TINY, C_TEXT);
-    lv_obj_set_pos(s_lbl_sx_body, 5, 21);
-    lv_obj_set_width(s_lbl_sx_body, 232);
-    lv_obj_set_style_text_line_space(s_lbl_sx_body, 2, 0);
-
-    lv_obj_t *h = mk_label(s_scr_sysex, "TAB NEXT", F_TINY, C_DIM);
-    lv_obj_set_pos(h, 4, 120);
-}
-
-
-/* page 4: SysEx reset console ------------------------------------------------
+/* page 1: SysEx reset console ------------------------------------------------
  * Three cards, one per format, themed like a hardware module front panel:
  * colour-coded accent, the exact byte string the module sends, and a chip that
  * lights up once that reset has been seen (from a file or from this page).
@@ -716,7 +650,7 @@ static void build_reset_screen(void)
 
     lv_obj_t *t = mk_label(s_scr_reset, "SYSEX RESET", F_MED, C_VIOLET);
     lv_obj_set_pos(t, 4, 0);
-    lv_obj_t *hint = mk_label(s_scr_reset, "4/7  ENT TOGGLE", F_TINY, C_DIM);
+    lv_obj_t *hint = mk_label(s_scr_reset, "1/4  ENT TOGGLE", F_TINY, C_DIM);
     lv_obj_set_pos(hint, 136, 3);
     lv_obj_set_width(hint, 100);
     lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_RIGHT, 0);
@@ -759,7 +693,7 @@ static void build_fx_screen(void)
 
     lv_obj_t *t = mk_label(s_scr_fx, "PLAY FX", F_MED, C_AMBER);
     lv_obj_set_pos(t, 4, 0);
-    lv_obj_t *n = mk_label(s_scr_fx, "5/7", F_TINY, C_DIM);
+    lv_obj_t *n = mk_label(s_scr_fx, "2/4", F_TINY, C_DIM);
     lv_obj_set_pos(n, 210, 3);
     mk_obj(s_scr_fx, 0, 17, 240, 1, C_LINE, 0);
 
@@ -782,280 +716,6 @@ static void build_fx_screen(void)
     lv_obj_t *h = mk_label(s_scr_fx, "UP/DN SEL  L/R WET  ENT ON/OFF", F_TINY, C_DIM);
     lv_obj_set_pos(h, 4, 125);
     s_fx_sel = 0;
-}
-
-/* ------------------------------------------- v0.8 external soundfont picker */
-static void build_bank_screen(void)
-{
-    s_scr_bank = lv_obj_create(NULL);
-    lv_obj_remove_flag(s_scr_bank, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(s_scr_bank, lv_color_hex(C_BG), 0);
-    lv_obj_set_style_bg_opa(s_scr_bank, LV_OPA_COVER, 0);
-    lv_obj_set_style_pad_all(s_scr_bank, 0, 0);
-
-    lv_obj_t *t = mk_label(s_scr_bank, "SOUNDFONT", F_MED, C_AMBER);
-    lv_obj_set_pos(t, 4, 0);
-    lv_obj_t *n = mk_label(s_scr_bank, "6/7", F_TINY, C_DIM);
-    lv_obj_set_pos(n, 210, 3);
-    mk_obj(s_scr_bank, 0, 17, 240, 1, C_LINE, 0);
-
-    /* header row: what the rows mean */
-    s_bank_hdr = mk_label(s_scr_bank, "", F_TINY, C_DIM);
-    lv_obj_set_pos(s_bank_hdr, 4, 19);
-
-    for (int i = 0; i < BANK_ROWS; i++) {
-        int y = 33 + i * 18;
-        lv_obj_t *row = mk_obj(s_scr_bank, 2, y, 236, 17, C_PANEL, C_LINE);
-        lv_obj_set_style_radius(row, 2, 0);
-        s_bank_row[i] = row;
-
-        s_bank_tag[i] = mk_label(row, "", F_TINY, C_CYAN);
-        lv_obj_set_pos(s_bank_tag[i], 5, 1);
-
-        s_bank_name[i] = mk_label(row, "", F_TINY, C_TEXT);
-        lv_obj_set_pos(s_bank_name[i], 28, 1);
-        lv_obj_set_width(s_bank_name[i], 200);
-        lv_obj_set_style_text_align(s_bank_name[i], LV_TEXT_ALIGN_RIGHT, 0);
-
-        s_bank_meta[i] = mk_label(row, "", F_TINY, C_DIM);
-        lv_obj_set_pos(s_bank_meta[i], 28, 1);
-        lv_obj_set_width(s_bank_meta[i], 200);
-        lv_obj_set_style_text_align(s_bank_meta[i], LV_TEXT_ALIGN_RIGHT, 0);
-    }
-
-    lv_obj_t *h = mk_label(s_scr_bank, "UP/DN SEL  ENT LOAD  ESC BUILT-IN", F_TINY, C_DIM);
-    lv_obj_set_pos(h, 2, 125);
-    s_bank_sel = 0;
-    s_bank_scroll = 0;
-}
-
-/* Redraw the list from the boot-time scan.
- *
- * Never call ext_sf2_scan() here: this runs from the UI/cmd tasks, and a
- * FATFS directory walk on the shared SD SPI bus races the MIDI reader when a
- * track is playing (observed as a core panic on the sdspi polling path).
- * The list is scanned once at boot in app_main and cached inside ext_sf2. */
-static void refresh_bank_page(void)
-{
-    if (!s_scr_bank) {
-        return;
-    }
-    s_bank_n = ext_sf2_cached(s_bank_list, EXT_SF2_MAX_BANKS);
-    if (s_bank_sel >= s_bank_n) {
-        s_bank_sel = s_bank_n > 0 ? s_bank_n - 1 : 0;
-    }
-
-    char hdr[64];
-    int cur = ext_sf2_current();
-    if (s_bank_n == 0) {
-        snprintf(hdr, sizeof(hdr), "NO .SF2 ON CARD - PUT ONE IN /sf2");
-    } else {
-        snprintf(hdr, sizeof(hdr), "%d FOUND  CUR:%s", s_bank_n,
-                 cur >= 0 ? ext_sf2_name() : "FLASH");
-    }
-    lv_label_set_text(s_bank_hdr, hdr);
-
-    for (int i = 0; i < BANK_ROWS; i++) {
-        int idx = s_bank_scroll + i;
-        if (idx >= s_bank_n) {
-            lv_obj_add_flag(s_bank_row[i], LV_OBJ_FLAG_HIDDEN);
-            continue;
-        }
-        lv_obj_clear_flag(s_bank_row[i], LV_OBJ_FLAG_HIDDEN);
-
-        const ext_sf2_bank_t *b = &s_bank_list[idx];
-        const char *tag = (idx == cur) ? ">" : " ";
-        lv_label_set_text(s_bank_tag[i], tag);
-        lv_label_set_text(s_bank_name[i], b->name);
-
-        char meta[64];
-        snprintf(meta, sizeof(meta), "%u.%1u MB", (unsigned)(b->file_size / 1048576),
-                 (unsigned)((b->file_size % 1048576) / 104857));
-        lv_label_set_text(s_bank_meta[i], meta);
-
-        /* the selected row gets the accent colour */
-        bool sel = (idx == s_bank_sel);
-        lv_obj_set_style_bg_color(s_bank_row[i], lv_color_hex(sel ? 0x12324A : C_PANEL), 0);
-        lv_obj_set_style_text_color(s_bank_name[i], lv_color_hex(sel ? C_TEXT : C_DIM), 0);
-    }
-}
-
-/* Load the highlighted external bank. Playback has to be stopped first: the
- * sample pool and the index are rebuilt, so a sounding voice would point
- * into memory that is about to change.
- *
- * The built-in flash index is suspended while an external bank is loaded:
- * on this PSRAM-less board the built-in index alone is ~51 KB and the
- * external one wants the same again. */
-/* Loading a bank builds a whole new index (thousands of zones) and walks a
- * file tree. It must NOT run on the keypad task: that task has only 3 KB of
- * stack and overflowed here. Run it in a dedicated task with a deep stack. */
-static TaskHandle_t s_bank_load_task;
-static volatile int s_bank_load_idx;
-
-static void bank_load_worker(void *arg)
-{
-    (void)arg;
-    int idx = s_bank_load_idx;
-    char msg[48];
-
-    player_stop_sync();
-    synth_kill_all_voices();
-    bank_suspend();
-
-    esp_err_t err = ext_sf2_select(idx);
-    if (err != ESP_OK) {
-        bank_resume();
-        const char *why;
-        switch (err) {
-        case ESP_ERR_INVALID_STATE: why = "BAD FORMAT"; break;
-        case ESP_ERR_NOT_FOUND:     why = "NO FILE"; break;
-        case ESP_ERR_NO_MEM:        why = "NO RAM"; break;
-        case ESP_ERR_INVALID_SIZE:  why = "TOO BIG"; break;
-        default:                    why = "ERR"; break;
-        }
-        snprintf(msg, sizeof(msg), "LOAD FAIL: %s (%d)", why, (int)err);
-    } else {
-        snprintf(msg, sizeof(msg), "LOADED %s", ext_sf2_name());
-    }
-
-    ui_toast(msg);
-    refresh_bank_page();
-    s_bank_load_task = NULL;
-    vTaskDelete(NULL);
-}
-
-static void bank_page_load(void)
-{
-    if (s_bank_sel < 0 || s_bank_sel >= s_bank_n) {
-        return;
-    }
-    if (s_bank_load_task) {
-        return;   /* a load is already in progress */
-    }
-    s_bank_load_idx = s_bank_sel;
-    if (xTaskCreatePinnedToCore(bank_load_worker, "bankload", 12288, NULL, 5,
-                                &s_bank_load_task, 1) != pdPASS) {
-        ui_toast("LOAD FAIL: NO TASK");
-    }
-}
-
-#if 0  /* old in-task loader, replaced by bank_load_worker above */
-static void bank_page_load_old(void)
-{
-    if (s_bank_sel < 0 || s_bank_sel >= s_bank_n) {
-    /* Wait for the sequencer to really stop: it reads MIDI data from the
-     * same SD SPI bus, and ext_sf2_select() is about to do a long read of
-     * the SoundFont index. Overlapping the two can panic the core. */
-    player_stop_sync();
-    synth_kill_all_voices();   /* no release tail: the pool is about to go */
-
-    /* free the built-in index first, so the external one has room */
-    bank_suspend();
-
-    esp_err_t err = ext_sf2_select(s_bank_sel);
-    if (err != ESP_OK) {
-        bank_resume();         /* put the built-in bank back */
-        /* Show the reason on screen so a bad/unsupported bank can be
-         * diagnosed without a serial monitor.
-         *   INVALID_STATE = SF2 parsed but its chunk layout/format is not
-         *                   supported (the common case for random banks)
-         *   NOT_FOUND     = file vanished between the boot scan and now
-         *   NO_MEM        = not enough RAM to build the index */
-        const char *why;
-        switch (err) {
-        case ESP_ERR_INVALID_STATE: why = "BAD FORMAT"; break;
-        case ESP_ERR_NOT_FOUND:     why = "NO FILE"; break;
-        case ESP_ERR_NO_MEM:        why = "NO RAM"; break;
-        case ESP_ERR_INVALID_SIZE:  why = "TOO BIG"; break;
-        default:                    why = "ERR"; break;
-        }
-        char msg[32];
-        snprintf(msg, sizeof(msg), "LOAD FAIL: %s (%d)", why, (int)err);
-        ui_toast(msg);
-        return;
-    }
-    char b[48];
-    snprintf(b, sizeof(b), "LOADED %s", ext_sf2_name());
-    ui_toast(b);
-    refresh_bank_page();
-}
-#endif  /* old in-task loader */
-
-static void refresh_info_page(void)
-{
-    if (!s_lbl_info_body) {
-        return;
-    }    char b[420];
-    uint32_t fs = bank_file_size(), rom = bank_rom_bytes();
-    uint32_t heap = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
-    uint32_t pos = 0, dur = 0;
-    player_position(&pos, &dur);
-    if (dur == 0) {
-        dur = s_dur_ms;
-    }
-    player_state_t st = player_state();
-    const char *ss = st == PLAYER_PLAYING ? "PLAY" : st == PLAYER_PAUSED ? "PAUSE"
-                     : st == PLAYER_IDLE ? "STOP" : "IDLE";
-    synth_sysex_t sx;
-    synth_sysex_info(&sx);
-    snprintf(b, sizeof(b),
-             "BANK %.20s\n"
-             "SF2  %luK / %luK\n"
-             "SMP %u   PZ %u\n"
-             "INS %u   ZONE %u\n"
-             "HEAP %luK free\n"
-             "VOICE %d/32  KFR %lu\n"
-             "TRK %d/%d  %s\n"
-             "VOL %d   SYSEX %lu",
-             bank_name(), (unsigned long)(fs / 1024), (unsigned long)(rom / 1024),
-             (unsigned)bank_sample_count(), (unsigned)bank_preset_count(),
-             (unsigned)bank_inst_count(), (unsigned)bank_izone_count(),
-             (unsigned long)(heap / 1024),
-             synth_active_voices(), (unsigned long)synth_rendered_frames() / 1000,
-             s_current + 1, s_track_n, ss,
-             audio_get_volume(), (unsigned long)sx.count);
-    lv_label_set_text(s_lbl_info_body, b);
-}
-
-static void refresh_sysex_page(void)
-{
-    if (!s_lbl_sx_body) {
-        return;
-    }
-    synth_sysex_t sx;
-    synth_sysex_info(&sx);
-    char b[520];
-    int w = 0;
-    char mode[12];
-    mode[0] = 0;
-    if (sx.mode & 1) {
-        strcat(mode, "GM ");
-    }
-    if (sx.mode & 2) {
-        strcat(mode, "GS ");
-    }
-    if (sx.mode & 4) {
-        strcat(mode, "XG");
-    }
-    if (!mode[0]) {
-        strcpy(mode, "GM?");
-    }
-    w += snprintf(b + w, sizeof(b) - (size_t)w, "MSG %lu   MODE %s\nMASTER %u   VOL %d\n",
-                  (unsigned long)sx.count, mode, (unsigned)sx.master, audio_get_volume());
-    for (int i = 0; i < sx.n && i < 3; i++) {
-        char hex[20];
-        int hl = 0;
-        hex[0] = 0;
-        for (int k = 0; k < sx.len[i] && k < 4; k++) {
-            hl += snprintf(hex + hl, sizeof(hex) - (size_t)hl, "%02X ", sx.bytes[i][k]);
-        }
-        w += snprintf(b + w, sizeof(b) - (size_t)w, "%.14s  %s\n", sx.tag[i], hex);
-    }
-    if (sx.n == 0) {
-        w += snprintf(b + w, sizeof(b) - (size_t)w, "no sysex in this file\n");
-    }
-    lv_label_set_text(s_lbl_sx_body, b);
 }
 
 static void refresh_browser(void);
@@ -1126,21 +786,12 @@ static void ui_show_page(int p)
     s_page = p;
     s_page_ms = 0;
     if (p == 1) {
-        refresh_info_page();
-        lv_screen_load(s_scr_info);
-    } else if (p == 2) {
-        refresh_sysex_page();
-        lv_screen_load(s_scr_sysex);
-    } else if (p == 3) {
         refresh_reset_page();
         lv_screen_load(s_scr_reset);
-    } else if (p == 4) {
+    } else if (p == 2) {
         refresh_fx_page();
         lv_screen_load(s_scr_fx);
-    } else if (p == 5) {
-        refresh_bank_page();
-        lv_screen_load(s_scr_bank);
-    } else if (p == 6) {
+    } else if (p == 3) {
         refresh_browser();
         lv_screen_load(s_scr_browser);
     } else {
@@ -1219,25 +870,11 @@ static void apply_skin(int id)
 
     lv_obj_set_style_bg_color(s_scr_player, lv_color_hex(k->bg), 0);
     lv_obj_set_style_bg_color(s_scr_browser, lv_color_hex(k->bg), 0);
-    if (s_scr_info) {
-        lv_obj_set_style_bg_color(s_scr_info, lv_color_hex(k->bg), 0);
-    }
-    if (s_scr_sysex) {
-        lv_obj_set_style_bg_color(s_scr_sysex, lv_color_hex(k->bg), 0);
-    }
     if (s_scr_reset) {
         lv_obj_set_style_bg_color(s_scr_reset, lv_color_hex(k->bg), 0);
     }
     if (s_scr_fx) {
         lv_obj_set_style_bg_color(s_scr_fx, lv_color_hex(k->bg), 0);
-    }
-    if (s_scr_bank) {
-        lv_obj_set_style_bg_color(s_scr_bank, lv_color_hex(k->bg), 0);
-        for (int i = 0; i < BANK_ROWS; i++) {
-            if (s_bank_row[i]) {
-                lv_obj_set_style_border_color(s_bank_row[i], lv_color_hex(k->line), 0);
-            }
-        }
     }
     if (s_hdr_accent) {
         lv_obj_set_style_bg_color(s_hdr_accent, lv_color_hex(k->a1), 0);
@@ -1583,15 +1220,11 @@ static void tick_cb(lv_timer_t *t)
         lv_label_set_text(s_lbl_mode, mb);
     }
 
-    if (s_page >= 1 && s_page <= 4) {
+    if (s_page >= 1 && s_page <= 2) {
         uint32_t now = lv_tick_get();
         if (now - s_page_ms > 250) {
             s_page_ms = now;
             if (s_page == 1) {
-                refresh_info_page();
-            } else if (s_page == 2) {
-                refresh_sysex_page();
-            } else if (s_page == 3) {
                 refresh_reset_page();
             } else {
                 refresh_fx_page();
@@ -1808,12 +1441,8 @@ void ui_handle_key(key_code_t code, char ch)
         }
     }
 
-    /* ESC on any info page just goes back, it must not stop the song.
-     * The soundfont page handles ESC itself: while an external bank is
-     * loaded, the first ESC returns to the built-in flash bank and only the
-     * second one leaves the page. */
-    if (code == KEY_ESC && (act == s_scr_info || act == s_scr_sysex || act == s_scr_browser ||
-                            act == s_scr_reset || act == s_scr_fx)) {
+    /* ESC on any secondary page just goes back, it must not stop the song */
+    if (code == KEY_ESC && (act == s_scr_browser || act == s_scr_reset || act == s_scr_fx)) {
         ui_show_page(0);
         board_lvgl_unlock();
         return;
@@ -1883,44 +1512,6 @@ void ui_handle_key(key_code_t code, char ch)
             }
         }
         refresh_fx_page();
-        board_lvgl_unlock();
-        return;
-    }
-
-    /* v0.10: external soundfont picker */
-    if (act == s_scr_bank) {
-        if (code == KEY_UP) {
-            if (s_bank_sel > 0) {
-                s_bank_sel--;
-            }
-            if (s_bank_sel < s_bank_scroll) {
-                s_bank_scroll = s_bank_sel;
-            }
-        } else if (code == KEY_DOWN) {
-            if (s_bank_sel < s_bank_n - 1) {
-                s_bank_sel++;
-            }
-            if (s_bank_sel >= s_bank_scroll + BANK_ROWS) {
-                s_bank_scroll = s_bank_sel - BANK_ROWS + 1;
-            }
-        } else if (code == KEY_ENTER) {
-            bank_page_load();
-        } else if (code == KEY_ESC && ext_sf2_active()) {
-            /* ESC goes back to the built-in flash bank while an external
-             * one is loaded; a second ESC leaves the page */
-            player_stop();
-            synth_kill_all_voices();
-            ext_sf2_deselect();
-            if (bank_resume() != ESP_OK) {
-                ui_toast("BUILT-IN FAILED");
-            } else {
-                ui_toast("BUILT-IN BANK");
-            }
-            refresh_bank_page();
-        } else if (code == KEY_ESC) {
-            ui_show_page(0);
-        }
-        refresh_bank_page();
         board_lvgl_unlock();
         return;
     }
@@ -2012,20 +1603,8 @@ esp_err_t ui_init(void)
 
     build_player_screen();
     build_browser_screen();
-    build_info_screen();
-    build_sysex_screen();
     build_reset_screen();
     build_fx_screen();
-    build_bank_screen();
-
-    {
-        lv_mem_monitor_t m0;
-        lv_mem_monitor(&m0);
-        ESP_LOGI(TAG, "lvgl after build: used=%u free=%u (%u%%) frag=%u%% big=%u",
-                 (unsigned)(m0.total_size - m0.free_size), (unsigned)m0.free_size,
-                 (unsigned)m0.used_pct, (unsigned)m0.frag_pct,
-                 (unsigned)m0.free_biggest_size);
-    }
 
     scan_tracks();
     s_sel = 0;

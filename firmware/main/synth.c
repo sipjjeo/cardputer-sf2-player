@@ -9,7 +9,6 @@
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_timer.h"
-#include "ext_sf2.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -52,8 +51,6 @@ typedef struct {
     int32_t  gl, gr;   /* equal-power pan gains, Q15 */
     uint8_t  pan;      /* zone pan, 0..127, combined with CC10 */
     uint32_t serial;
-    bool     ext;      /* sample came from the external (TF card) bank and
-                        * holds a reference in its shared slot pool */
 } voice_t;
 
 typedef struct {
@@ -572,65 +569,71 @@ esp_err_t synth_init(void)
     return ESP_OK;
 }
 
-/* Find a free voice, or steal the oldest one. Caller holds s_lock. */
-static voice_t *alloc_voice(uint8_t ch)
+void synth_note_on(uint8_t ch, uint8_t note, uint8_t velocity)
 {
+    if (ch >= CH_NUM || velocity == 0) {
+        return;
+    }
+    bool drums = (ch == 9);
+
+    bank_voice_t bv;
+    esp_err_t err = bank_lookup(s_ch[ch].bank, s_ch[ch].program, note, velocity, drums, &bv);
+    if (err != ESP_OK) {
+        return;
+    }
+
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+
+    voice_t *v = NULL;
     for (int i = 0; i < MAX_VOICES; i++) {
         int idx = (s_next_voice + i) % MAX_VOICES;
         if (!s_voices[idx].active) {
+            v = &s_voices[idx];
             s_next_voice = (idx + 1) % MAX_VOICES;
-            return &s_voices[idx];
-        }
-    }
-    /* steal the oldest voice of the same channel, else the oldest overall */
-    uint32_t best = UINT32_MAX;
-    voice_t *v = NULL;
-    for (int i = 0; i < MAX_VOICES; i++) {
-        if (s_voices[i].ch == ch && s_voices[i].serial < best) {
-            best = s_voices[i].serial;
-            v = &s_voices[i];
+            break;
         }
     }
     if (!v) {
-        best = UINT32_MAX;
+        /* steal the oldest voice of the same channel, else the oldest overall */
+        uint32_t best = UINT32_MAX;
         for (int i = 0; i < MAX_VOICES; i++) {
-            if (s_voices[i].serial < best) {
+            if (s_voices[i].ch == ch && s_voices[i].serial < best) {
                 best = s_voices[i].serial;
                 v = &s_voices[i];
             }
         }
-    }
-    return v;
-}
-
-/* Set up a freshly allocated voice. Caller holds s_lock. */
-static void start_voice(voice_t *v, uint8_t ch, uint8_t note, uint8_t velocity,
-                        const int16_t *pcm, uint32_t frames,
-                        uint32_t loop_s, uint32_t loop_e, bool loop,
-                        uint8_t root, int16_t tune, uint8_t pan, uint32_t rate)
-{
-    /* a stolen voice may still hold a reference in the external sample pool */
-    if (v->active && v->ext && v->pcm) {
-        ext_sf2_release(v->pcm);
+        if (!v) {
+            best = UINT32_MAX;
+            for (int i = 0; i < MAX_VOICES; i++) {
+                if (s_voices[i].serial < best) {
+                    best = s_voices[i].serial;
+                    v = &s_voices[i];
+                }
+            }
+        }
+        if (!v) {
+            xSemaphoreGive(s_lock);
+            return;
+        }
     }
 
     memset(v, 0, sizeof(*v));
-    v->pcm = pcm;
-    v->end = frames;
-    v->looped = loop;
-    v->loop_s = loop_s;
-    v->loop_e = loop_e;
+    v->pcm = bv.pcm;
+    v->end = bv.frames;
+    v->looped = bv.loop;
+    v->loop_s = bv.loop_start;
+    v->loop_e = bv.loop_end;
     v->ch = ch;
     v->note = note;
-    v->pan = pan;
+    v->pan = bv.pan;
     set_voice_pan(v);
     v->held = true;
     v->active = true;
     v->serial = ++s_serial;
 
-    int semis = (int)note - (int)root;
-    float cents = (float)semis * 100.0f + (float)tune;
-    float ratio = ((float)rate / (float)AUDIO_SAMPLE_RATE) * powf(2.0f, cents / 1200.0f);
+    int semis = (int)note - (int)bv.root;
+    float cents = (float)semis * 100.0f + (float)bv.tune;
+    float ratio = ((float)bv.rate / (float)AUDIO_SAMPLE_RATE) * powf(2.0f, cents / 1200.0f);
     if (ratio < 0.01f) {
         ratio = 0.01f;
     }
@@ -663,64 +666,6 @@ static void start_voice(voice_t *v, uint8_t ch, uint8_t note, uint8_t velocity,
     v->inc_a = (int32_t)(v->peak / (int32_t)(a_frames ? a_frames : 1)) + 1;
     v->inc_d = (int32_t)((int64_t)v->peak * (100 - DECAY_RATIO) / 100 / (int32_t)(d_frames ? d_frames : 1)) + 1;
     v->inc_r = (int32_t)(v->peak / (int32_t)(r_frames ? r_frames : 1)) + 1;
-}
-
-void synth_note_on(uint8_t ch, uint8_t note, uint8_t velocity)
-{
-    if (ch >= CH_NUM || velocity == 0) {
-        return;
-    }
-    bool drums = (ch == 9);
-
-    /* An external SoundFont selected on the TF card takes precedence over the
-     * built-in flash bank. Its samples are read from the card into a shared
-     * slot pool, so the lookup touches the filesystem - it happens here, in
-     * the midi task, never in the mixer, so a slow card cannot underrun the
-     * I2S stream. */
-    if (ext_sf2_active()) {
-        const int16_t *pcm = NULL;
-        uint32_t frames = 0, ls = 0, le = 0, rate = 0;
-        bool loop = false;
-        uint8_t root = 60, pan = 64;
-        int16_t tune = 0;
-
-        esp_err_t eerr = ext_sf2_lookup(s_ch[ch].bank, s_ch[ch].program, note,
-                                        velocity, drums, &pcm, &frames, &ls, &le,
-                                        &loop, &root, &tune, &pan, &rate);
-        if (eerr == ESP_OK) {
-            xSemaphoreTake(s_lock, portMAX_DELAY);
-            voice_t *v = alloc_voice(ch);
-            if (v) {
-                start_voice(v, ch, note, velocity, pcm, frames, ls, le, loop,
-                            root, tune, pan, rate);
-                v->ext = true;
-            } else {
-                ext_sf2_release(pcm);
-            }
-            xSemaphoreGive(s_lock);
-            return;
-        }
-        /* fall through to the built-in bank when the external one has no
-         * usable sample for this note */
-    }
-
-    bank_voice_t bv;
-    esp_err_t err = bank_lookup(s_ch[ch].bank, s_ch[ch].program, note, velocity, drums, &bv);
-    if (err != ESP_OK) {
-        return;
-    }
-
-    xSemaphoreTake(s_lock, portMAX_DELAY);
-
-    voice_t *v = alloc_voice(ch);
-    if (!v) {
-        xSemaphoreGive(s_lock);
-        return;
-    }
-
-    start_voice(v, ch, note, velocity, bv.pcm, bv.frames,
-                bv.loop_start, bv.loop_end, bv.loop,
-                bv.root, bv.tune, bv.pan, bv.rate);
 
     xSemaphoreGive(s_lock);
 }
@@ -762,24 +707,6 @@ void synth_all_notes_off(void)
     for (int i = 0; i < CH_NUM; i++) {
         s_ch[i].sustain = false;
     }
-    xSemaphoreGive(s_lock);
-}
-
-/* Kill every voice right now. Unlike synth_all_notes_off() there is no
- * release tail: the voices are gone this instant. This is what the external
- * soundfont swap needs - a voice that is still ringing holds a pointer into
- * the sample pool, and the pool is about to be thrown away. */
-void synth_kill_all_voices(void)
-{
-    xSemaphoreTake(s_lock, portMAX_DELAY);
-    for (int i = 0; i < MAX_VOICES; i++) {
-        voice_t *v = &s_voices[i];
-        if (v->ext && v->pcm) {
-            ext_sf2_release(v->pcm);
-        }
-        memset(v, 0, sizeof(*v));
-    }
-    s_next_voice = 0;
     xSemaphoreGive(s_lock);
 }
 
@@ -1221,13 +1148,6 @@ static void render_block(int16_t *out, int frames)
             v->env = env;
         } else {
             v->env = 0;
-            /* the voice is done: give the external sample slot back so it
-             * can be recycled instead of leaking pool entries */
-            if (v->ext && v->pcm) {
-                ext_sf2_release(v->pcm);
-                v->ext = false;
-                v->pcm = NULL;
-            }
         }
     }
     xSemaphoreGive(s_lock);
