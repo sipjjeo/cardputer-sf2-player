@@ -14,6 +14,11 @@ esp_err_t synth_start(void);
 void synth_note_on(uint8_t ch, uint8_t note, uint8_t velocity);
 void synth_note_off(uint8_t ch, uint8_t note);
 void synth_all_notes_off(void);
+/* v0.10: kill every voice immediately (no release tail) and hand back the
+ * references they hold in the external sample pool. Needed before the
+ * external soundfont is swapped, because a sounding voice would point into
+ * a buffer that is about to be freed. */
+void synth_kill_all_voices(void);
 void synth_program_change(uint8_t ch, uint8_t program);
 void synth_bank_select(uint8_t ch, uint8_t bank);
 void synth_control_change(uint8_t ch, uint8_t cc, uint8_t value);

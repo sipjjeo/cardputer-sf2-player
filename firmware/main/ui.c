@@ -16,6 +16,7 @@
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_system.h"
+#include "ext_sf2.h"
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "lvgl.h"
@@ -105,11 +106,12 @@ static lv_obj_t *s_scr_info;
 static lv_obj_t *s_scr_sysex;
 static lv_obj_t *s_scr_reset;
 static lv_obj_t *s_scr_fx;
+static lv_obj_t *s_scr_bank;        /* v0.8: external soundfont picker */
 
 static lv_obj_t *s_lbl_info_body;
 static lv_obj_t *s_lbl_sx_body;
-static int       s_page;   /* 0 player 1 system 2 sysex 3 reset 4 fx 5 library */
-#define UI_PAGES 6
+static int       s_page;   /* 0 player 1 system 2 sysex 3 reset 4 fx 5 bank 6 library */
+#define UI_PAGES 7
 static uint32_t  s_page_ms;
 
 static lv_obj_t *s_lbl_title;
@@ -119,6 +121,18 @@ static lv_obj_t *s_lbl_vol;
 static lv_obj_t *s_lbl_state;
 static lv_obj_t *s_lbl_toast;
 static lv_obj_t *s_lbl_mode;      /* v0.8: SEQ/SHUF + fav indicator on PLAYER */
+
+/* ---- v0.8 external soundfont picker ------------------------------------- */
+#define BANK_ROWS 5
+static ext_sf2_bank_t s_bank_list[EXT_SF2_MAX_BANKS];
+static int      s_bank_n;
+static int      s_bank_sel;          /* highlighted row */
+static int      s_bank_scroll;       /* first visible row */
+static lv_obj_t *s_bank_row[BANK_ROWS];
+static lv_obj_t *s_bank_name[BANK_ROWS];
+static lv_obj_t *s_bank_meta[BANK_ROWS];
+static lv_obj_t *s_bank_tag[BANK_ROWS];
+static lv_obj_t *s_bank_hdr;
 
 static lv_obj_t *s_bar_fill[16];
 static lv_obj_t *s_bar_peak[16];
@@ -643,7 +657,7 @@ static void build_info_screen(void)
 
     lv_obj_t *t = mk_label(s_scr_info, "SYSTEM", F_MED, C_CYAN);
     lv_obj_set_pos(t, 4, 0);
-    lv_obj_t *n = mk_label(s_scr_info, "2/6", F_TINY, C_DIM);
+    lv_obj_t *n = mk_label(s_scr_info, "2/7", F_TINY, C_DIM);
     lv_obj_set_pos(n, 210, 3);
     mk_obj(s_scr_info, 0, 19, 240, 1, C_LINE, 0);
 
@@ -667,7 +681,7 @@ static void build_sysex_screen(void)
 
     lv_obj_t *t = mk_label(s_scr_sysex, "SYSEX LOG", F_MED, C_MAGENTA);
     lv_obj_set_pos(t, 4, 0);
-    lv_obj_t *n = mk_label(s_scr_sysex, "3/6", F_TINY, C_DIM);
+    lv_obj_t *n = mk_label(s_scr_sysex, "3/7", F_TINY, C_DIM);
     lv_obj_set_pos(n, 210, 3);
     mk_obj(s_scr_sysex, 0, 19, 240, 1, C_LINE, 0);
 
@@ -702,7 +716,7 @@ static void build_reset_screen(void)
 
     lv_obj_t *t = mk_label(s_scr_reset, "SYSEX RESET", F_MED, C_VIOLET);
     lv_obj_set_pos(t, 4, 0);
-    lv_obj_t *hint = mk_label(s_scr_reset, "4/6  ENT TOGGLE", F_TINY, C_DIM);
+    lv_obj_t *hint = mk_label(s_scr_reset, "4/7  ENT TOGGLE", F_TINY, C_DIM);
     lv_obj_set_pos(hint, 136, 3);
     lv_obj_set_width(hint, 100);
     lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_RIGHT, 0);
@@ -745,7 +759,7 @@ static void build_fx_screen(void)
 
     lv_obj_t *t = mk_label(s_scr_fx, "PLAY FX", F_MED, C_AMBER);
     lv_obj_set_pos(t, 4, 0);
-    lv_obj_t *n = mk_label(s_scr_fx, "5/6", F_TINY, C_DIM);
+    lv_obj_t *n = mk_label(s_scr_fx, "5/7", F_TINY, C_DIM);
     lv_obj_set_pos(n, 210, 3);
     mk_obj(s_scr_fx, 0, 17, 240, 1, C_LINE, 0);
 
@@ -768,6 +782,119 @@ static void build_fx_screen(void)
     lv_obj_t *h = mk_label(s_scr_fx, "UP/DN SEL  L/R WET  ENT ON/OFF", F_TINY, C_DIM);
     lv_obj_set_pos(h, 4, 125);
     s_fx_sel = 0;
+}
+
+/* ------------------------------------------- v0.8 external soundfont picker */
+static void build_bank_screen(void)
+{
+    s_scr_bank = lv_obj_create(NULL);
+    lv_obj_remove_flag(s_scr_bank, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_bg_color(s_scr_bank, lv_color_hex(C_BG), 0);
+    lv_obj_set_style_bg_opa(s_scr_bank, LV_OPA_COVER, 0);
+    lv_obj_set_style_pad_all(s_scr_bank, 0, 0);
+
+    lv_obj_t *t = mk_label(s_scr_bank, "SOUNDFONT", F_MED, C_AMBER);
+    lv_obj_set_pos(t, 4, 0);
+    lv_obj_t *n = mk_label(s_scr_bank, "6/7", F_TINY, C_DIM);
+    lv_obj_set_pos(n, 210, 3);
+    mk_obj(s_scr_bank, 0, 17, 240, 1, C_LINE, 0);
+
+    /* header row: what the rows mean */
+    s_bank_hdr = mk_label(s_scr_bank, "", F_TINY, C_DIM);
+    lv_obj_set_pos(s_bank_hdr, 4, 19);
+
+    for (int i = 0; i < BANK_ROWS; i++) {
+        int y = 33 + i * 18;
+        lv_obj_t *row = mk_obj(s_scr_bank, 2, y, 236, 17, C_PANEL, C_LINE);
+        lv_obj_set_style_radius(row, 2, 0);
+        s_bank_row[i] = row;
+
+        s_bank_tag[i] = mk_label(row, "", F_TINY, C_CYAN);
+        lv_obj_set_pos(s_bank_tag[i], 5, 1);
+
+        s_bank_name[i] = mk_label(row, "", F_TINY, C_TEXT);
+        lv_obj_set_pos(s_bank_name[i], 28, 1);
+        lv_obj_set_width(s_bank_name[i], 200);
+        lv_obj_set_style_text_align(s_bank_name[i], LV_TEXT_ALIGN_RIGHT, 0);
+
+        s_bank_meta[i] = mk_label(row, "", F_TINY, C_DIM);
+        lv_obj_set_pos(s_bank_meta[i], 28, 1);
+        lv_obj_set_width(s_bank_meta[i], 200);
+        lv_obj_set_style_text_align(s_bank_meta[i], LV_TEXT_ALIGN_RIGHT, 0);
+    }
+
+    lv_obj_t *h = mk_label(s_scr_bank, "UP/DN SEL  ENT LOAD  ESC BUILT-IN", F_TINY, C_DIM);
+    lv_obj_set_pos(h, 2, 125);
+    s_bank_sel = 0;
+    s_bank_scroll = 0;
+}
+
+/* Re-read the card and redraw the list. */
+static void refresh_bank_page(void)
+{
+    if (!s_scr_bank) {
+        return;
+    }
+    s_bank_n = ext_sf2_scan(s_bank_list, EXT_SF2_MAX_BANKS);
+    if (s_bank_sel >= s_bank_n) {
+        s_bank_sel = s_bank_n > 0 ? s_bank_n - 1 : 0;
+    }
+
+    char hdr[64];
+    int cur = ext_sf2_current();
+    if (s_bank_n == 0) {
+        snprintf(hdr, sizeof(hdr), "NO .SF2 ON CARD - PUT ONE IN /sf2");
+    } else {
+        snprintf(hdr, sizeof(hdr), "%d FOUND  CUR:%s", s_bank_n,
+                 cur >= 0 ? ext_sf2_name() : "FLASH");
+    }
+    lv_label_set_text(s_bank_hdr, hdr);
+
+    for (int i = 0; i < BANK_ROWS; i++) {
+        int idx = s_bank_scroll + i;
+        if (idx >= s_bank_n) {
+            lv_obj_add_flag(s_bank_row[i], LV_OBJ_FLAG_HIDDEN);
+            continue;
+        }
+        lv_obj_clear_flag(s_bank_row[i], LV_OBJ_FLAG_HIDDEN);
+
+        const ext_sf2_bank_t *b = &s_bank_list[idx];
+        const char *tag = (idx == cur) ? ">" : " ";
+        lv_label_set_text(s_bank_tag[i], tag);
+        lv_label_set_text(s_bank_name[i], b->name);
+
+        char meta[64];
+        snprintf(meta, sizeof(meta), "%u.%1u MB", (unsigned)(b->file_size / 1048576),
+                 (unsigned)((b->file_size % 1048576) / 104857));
+        lv_label_set_text(s_bank_meta[i], meta);
+
+        /* the selected row gets the accent colour */
+        bool sel = (idx == s_bank_sel);
+        lv_obj_set_style_bg_color(s_bank_row[i], lv_color_hex(sel ? 0x12324A : C_PANEL), 0);
+        lv_obj_set_style_text_color(s_bank_name[i], lv_color_hex(sel ? C_TEXT : C_DIM), 0);
+    }
+}
+
+/* Load the highlighted external bank. Playback has to be stopped first: the
+ * sample pool and the index are rebuilt, so a sounding voice would point
+ * into memory that is about to change. */
+static void bank_page_load(void)
+{
+    if (s_bank_sel < 0 || s_bank_sel >= s_bank_n) {
+        return;
+    }
+    player_stop();
+    synth_kill_all_voices();   /* no release tail: the pool is about to go */
+
+    esp_err_t err = ext_sf2_select(s_bank_sel);
+    if (err != ESP_OK) {
+        ui_toast("LOAD FAILED");
+        return;
+    }
+    char b[48];
+    snprintf(b, sizeof(b), "LOADED %s", ext_sf2_name());
+    ui_toast(b);
+    refresh_bank_page();
 }
 
 static void refresh_info_page(void)
@@ -927,6 +1054,9 @@ static void ui_show_page(int p)
         refresh_fx_page();
         lv_screen_load(s_scr_fx);
     } else if (p == 5) {
+        refresh_bank_page();
+        lv_screen_load(s_scr_bank);
+    } else if (p == 6) {
         refresh_browser();
         lv_screen_load(s_scr_browser);
     } else {
@@ -1016,6 +1146,14 @@ static void apply_skin(int id)
     }
     if (s_scr_fx) {
         lv_obj_set_style_bg_color(s_scr_fx, lv_color_hex(k->bg), 0);
+    }
+    if (s_scr_bank) {
+        lv_obj_set_style_bg_color(s_scr_bank, lv_color_hex(k->bg), 0);
+        for (int i = 0; i < BANK_ROWS; i++) {
+            if (s_bank_row[i]) {
+                lv_obj_set_style_border_color(s_bank_row[i], lv_color_hex(k->line), 0);
+            }
+        }
     }
     if (s_hdr_accent) {
         lv_obj_set_style_bg_color(s_hdr_accent, lv_color_hex(k->a1), 0);
@@ -1588,7 +1726,7 @@ void ui_handle_key(key_code_t code, char ch)
 
     /* ESC on any info page just goes back, it must not stop the song */
     if (code == KEY_ESC && (act == s_scr_info || act == s_scr_sysex || act == s_scr_browser ||
-                            act == s_scr_reset || act == s_scr_fx)) {
+                            act == s_scr_reset || act == s_scr_fx || act == s_scr_bank)) {
         ui_show_page(0);
         board_lvgl_unlock();
         return;
@@ -1658,6 +1796,30 @@ void ui_handle_key(key_code_t code, char ch)
             }
         }
         refresh_fx_page();
+        board_lvgl_unlock();
+        return;
+    }
+
+    /* v0.10: external soundfont picker */
+    if (act == s_scr_bank) {
+        if (code == KEY_UP) {
+            if (s_bank_sel > 0) {
+                s_bank_sel--;
+            }
+            if (s_bank_sel < s_bank_scroll) {
+                s_bank_scroll = s_bank_sel;
+            }
+        } else if (code == KEY_DOWN) {
+            if (s_bank_sel < s_bank_n - 1) {
+                s_bank_sel++;
+            }
+            if (s_bank_sel >= s_bank_scroll + BANK_ROWS) {
+                s_bank_scroll = s_bank_sel - BANK_ROWS + 1;
+            }
+        } else if (code == KEY_ENTER) {
+            bank_page_load();
+        }
+        refresh_bank_page();
         board_lvgl_unlock();
         return;
     }
@@ -1753,6 +1915,7 @@ esp_err_t ui_init(void)
     build_sysex_screen();
     build_reset_screen();
     build_fx_screen();
+    build_bank_screen();
 
     scan_tracks();
     s_sel = 0;

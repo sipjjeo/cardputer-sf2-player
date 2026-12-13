@@ -5,6 +5,7 @@ idf_component_register(
         "audio.c"
         "bank.c"
         "cmd.c"
+        "ext_sf2.c"
         "imu.c"
         "keypad.c"
         "player.c"
