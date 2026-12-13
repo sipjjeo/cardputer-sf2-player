@@ -50,3 +50,12 @@ CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=y
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG_ENABLED=y
 # WiFi disabled to free heap for audio effects (no PSRAM on this board)
 CONFIG_ESP_WIFI_ENABLED=n
+
+CONFIG_LV_USE_BUILTIN_MALLOC=n
+CONFIG_LV_USE_CLIB_MALLOC=y
+
+# LVGL uses the C library allocator: the fixed builtin pool ran out
+# (used=58464 free=0) and the NULL pointers it hands back crash the
+# chip while it draws. With malloc there is no hard pool limit.
+CONFIG_LV_USE_BUILTIN_MALLOC=n
+CONFIG_LV_USE_CLIB_MALLOC=y

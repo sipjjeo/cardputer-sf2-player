@@ -50,13 +50,25 @@ void        ext_sf2_set_root(const char *root);
 const char *ext_sf2_root(void);
 
 /* Scan the card for .sf2 files.
- * Fills out[] with at most EXT_SF2_MAX_BANKS entries; returns the count. */
+ * Fills out[] with at most EXT_SF2_MAX_BANKS entries; returns the count.
+ *
+ * NOTE: call this ONCE at boot, after the SD card is mounted. Do not call it
+ * from a UI refresh path while a track is playing - the FATFS walk races the
+ * MIDI reader on the same SD SPI bus and can panic the core. */
 int ext_sf2_scan(ext_sf2_bank_t *out, int max);
+
+/* Return the list cached by the last ext_sf2_scan() call. */
+int ext_sf2_cached(ext_sf2_bank_t *out, int max);
 
 /* Switch to the bank at index idx (as returned by ext_sf2_scan).
  * Stops nothing by itself - the caller must stop playback first.
  * Parses the index and leaves the arena empty. */
 esp_err_t ext_sf2_select(int idx);
+
+/* Go back to the built-in flash bank: drop the external index and the
+ * cached samples. The caller is expected to bank_resume() the built-in
+ * index afterwards. */
+void ext_sf2_deselect(void);
 
 /* Index of the currently selected external bank, or -1 if the built-in
  * flash bank is in use. */

@@ -36,3 +36,8 @@ _backup_*/
 
 # workbuddy
 .workbuddy/
+
+# debug logs from on-device troubleshooting
+_bootlog*.txt
+_playlog*.txt
+_catch_reset.py

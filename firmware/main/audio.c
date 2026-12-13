@@ -24,7 +24,12 @@ esp_err_t audio_init(void)
 {
     i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
     chan_cfg.auto_clear = true;
-    chan_cfg.dma_desc_num = 6;
+    /* More DMA descriptors than the default: the mixer task can be preempted
+     * by the higher-priority midi task while a MIDI file is being parsed or a
+     * track is switched. A deeper TX queue absorbs those stalls instead of
+     * letting the DMA run dry, which in IDF 5.4 can race the TX callback's
+     * queue wake-up and panic the core. 12 x 256 frames ~= 70 ms of audio. */
+    chan_cfg.dma_desc_num = 12;
     chan_cfg.dma_frame_num = 256;
     ESP_RETURN_ON_ERROR(i2s_new_channel(&chan_cfg, &s_tx, NULL), TAG, "i2s channel");
 

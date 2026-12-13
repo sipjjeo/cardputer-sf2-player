@@ -829,13 +829,18 @@ static void build_bank_screen(void)
     s_bank_scroll = 0;
 }
 
-/* Re-read the card and redraw the list. */
+/* Redraw the list from the boot-time scan.
+ *
+ * Never call ext_sf2_scan() here: this runs from the UI/cmd tasks, and a
+ * FATFS directory walk on the shared SD SPI bus races the MIDI reader when a
+ * track is playing (observed as a core panic on the sdspi polling path).
+ * The list is scanned once at boot in app_main and cached inside ext_sf2. */
 static void refresh_bank_page(void)
 {
     if (!s_scr_bank) {
         return;
     }
-    s_bank_n = ext_sf2_scan(s_bank_list, EXT_SF2_MAX_BANKS);
+    s_bank_n = ext_sf2_cached(s_bank_list, EXT_SF2_MAX_BANKS);
     if (s_bank_sel >= s_bank_n) {
         s_bank_sel = s_bank_n > 0 ? s_bank_n - 1 : 0;
     }
@@ -877,7 +882,11 @@ static void refresh_bank_page(void)
 
 /* Load the highlighted external bank. Playback has to be stopped first: the
  * sample pool and the index are rebuilt, so a sounding voice would point
- * into memory that is about to change. */
+ * into memory that is about to change.
+ *
+ * The built-in flash index is suspended while an external bank is loaded:
+ * on this PSRAM-less board the built-in index alone is ~51 KB and the
+ * external one wants the same again. */
 static void bank_page_load(void)
 {
     if (s_bank_sel < 0 || s_bank_sel >= s_bank_n) {
@@ -886,8 +895,12 @@ static void bank_page_load(void)
     player_stop();
     synth_kill_all_voices();   /* no release tail: the pool is about to go */
 
+    /* free the built-in index first, so the external one has room */
+    bank_suspend();
+
     esp_err_t err = ext_sf2_select(s_bank_sel);
     if (err != ESP_OK) {
+        bank_resume();         /* put the built-in bank back */
         ui_toast("LOAD FAILED");
         return;
     }
@@ -1724,9 +1737,12 @@ void ui_handle_key(key_code_t code, char ch)
         }
     }
 
-    /* ESC on any info page just goes back, it must not stop the song */
+    /* ESC on any info page just goes back, it must not stop the song.
+     * The soundfont page handles ESC itself: while an external bank is
+     * loaded, the first ESC returns to the built-in flash bank and only the
+     * second one leaves the page. */
     if (code == KEY_ESC && (act == s_scr_info || act == s_scr_sysex || act == s_scr_browser ||
-                            act == s_scr_reset || act == s_scr_fx || act == s_scr_bank)) {
+                            act == s_scr_reset || act == s_scr_fx)) {
         ui_show_page(0);
         board_lvgl_unlock();
         return;
@@ -1818,6 +1834,20 @@ void ui_handle_key(key_code_t code, char ch)
             }
         } else if (code == KEY_ENTER) {
             bank_page_load();
+        } else if (code == KEY_ESC && ext_sf2_active()) {
+            /* ESC goes back to the built-in flash bank while an external
+             * one is loaded; a second ESC leaves the page */
+            player_stop();
+            synth_kill_all_voices();
+            ext_sf2_deselect();
+            if (bank_resume() != ESP_OK) {
+                ui_toast("BUILT-IN FAILED");
+            } else {
+                ui_toast("BUILT-IN BANK");
+            }
+            refresh_bank_page();
+        } else if (code == KEY_ESC) {
+            ui_show_page(0);
         }
         refresh_bank_page();
         board_lvgl_unlock();
@@ -1916,6 +1946,15 @@ esp_err_t ui_init(void)
     build_reset_screen();
     build_fx_screen();
     build_bank_screen();
+
+    {
+        lv_mem_monitor_t m0;
+        lv_mem_monitor(&m0);
+        ESP_LOGI(TAG, "lvgl after build: used=%u free=%u (%u%%) frag=%u%% big=%u",
+                 (unsigned)(m0.total_size - m0.free_size), (unsigned)m0.free_size,
+                 (unsigned)m0.used_pct, (unsigned)m0.frag_pct,
+                 (unsigned)m0.free_biggest_size);
+    }
 
     scan_tracks();
     s_sel = 0;

@@ -60,18 +60,18 @@ typedef struct {
 
 static ck_t s_ext_ch[CH_NUM];
 
-/* ---- arena ----------------------------------------------------------------
- * A pool of sample slots. Each slot owns its own buffer, allocated on
- * demand, so the pool never asks the heap for one big contiguous block
- * (this board has 512 KB of SRAM, no PSRAM, and LVGL already owns 64 KB).
- * The sum of the cached samples is kept under a budget; a slot that nobody
- * plays is recycled first.
+/* How many bytes of cached samples we may hold. The board has 512 KB of
+ * SRAM and no PSRAM: the LVGL objects, the built-in bank index and the
+ * external index all come out of the same heap. The budget therefore has to
+ * follow what is actually free, not a fixed number.
  *
- * Each slot carries a refcount. A voice holds a reference for as long as it
- * sounds, so the mixer can never end up with a dangling pointer when a slot
- * is recycled. Slots with refcount > 0 are never evicted. */
-#define POOL_BUDGET   (72 * 1024)   /* total bytes of cached samples */
-#define SLOT_COUNT    24            /* distinct samples cached at once */
+ * A single sample may be bigger than the budget (the largest samples in a
+ * GM bank reach ~70 KB): when the pool is still empty such a sample is
+ * allowed to take what it needs, because refusing it would make that
+ * instrument silent. */
+#define POOL_BUDGET_MAX (72 * 1024)
+#define POOL_RESERVE    (24 * 1024)   /* keep this much free for the UI */
+#define SLOT_COUNT      24            /* distinct samples cached at once */
 
 typedef struct {
     int16_t *data;       /* the sample bytes */
@@ -84,6 +84,17 @@ typedef struct {
 static arena_slot_t  s_slots[SLOT_COUNT];
 static size_t        s_pool_used;      /* bytes currently cached */
 static int16_t       s_sample_slot[4096];   /* sample -> slot, -1 = not cached */
+
+/* The budget we may spend on cached samples right now. */
+static size_t pool_budget(void)
+{
+    size_t freeb = heap_caps_get_free_size(MALLOC_CAP_8BIT);
+    if (freeb < POOL_RESERVE) {
+        return 0;
+    }
+    size_t avail = freeb - POOL_RESERVE;
+    return avail < POOL_BUDGET_MAX ? avail : POOL_BUDGET_MAX;
+}
 
 
 /* ---- index state ---------------------------------------------------------- */
@@ -237,13 +248,18 @@ int ext_sf2_scan(ext_sf2_bank_t *out, int max)
     }
     int n = 0;
     char dir[96];
-    /* dedicated directory first, then the midi folder for compatibility with
-     * users who drop the banks next to their songs */
+    /* Dedicated directory first, then the midi folder for compatibility with
+     * users who drop the banks next to their songs.
+     *
+     * Do NOT scan the card root: walking a card that holds dozens of MIDI
+     * files is slow, and running that opendir/stat walk from the UI refresh
+     * path races the SD SPI polling read against the FreeRTOS tick. That
+     * race has been observed to panic the core on this board. /sf2 and /midi
+     * cover every documented location, so the root walk buys nothing. */
     snprintf(dir, sizeof(dir), "%s/sf2", s_root);
     scan_dir_into(dir, out, max, &n);
     snprintf(dir, sizeof(dir), "%s/midi", s_root);
     scan_dir_into(dir, out, max, &n);
-    scan_dir_into(s_root, out, max, &n);
 
     /* keep our own copy: ext_sf2_select() works from it so the caller does
      * not have to hold the list alive */
@@ -253,6 +269,15 @@ int ext_sf2_scan(ext_sf2_bank_t *out, int max)
 
     ESP_LOGI(TAG, "scan found %d external banks", keep);
     return keep;
+}
+
+int ext_sf2_cached(ext_sf2_bank_t *out, int max)
+{
+    int n = s_bank_n < max ? s_bank_n : max;
+    if (out && n > 0) {
+        memcpy(out, s_banks, (size_t)n * sizeof(ext_sf2_bank_t));
+    }
+    return n;
 }
 
 /* ------------------------------------------------------------ chunk finder */
@@ -597,7 +622,8 @@ static int16_t *arena_alloc(uint32_t bytes, uint16_t sample_idx)
     }
 
     /* make room in the budget: drop cached samples nobody plays */
-    while (s_pool_used + bytes > POOL_BUDGET) {
+    size_t budget = pool_budget();
+    while (s_pool_used + bytes > budget) {
         bool freed = false;
         for (int i = 0; i < SLOT_COUNT; i++) {
             if (i == slot) {
@@ -701,6 +727,25 @@ esp_err_t ext_sf2_select(int idx)
 
 int  ext_sf2_current(void) { return s_cur; }
 bool ext_sf2_active(void) { return s_active; }
+
+/* Drop the external bank and go back to the built-in flash one. The built-in
+ * index has to be resumed by the caller (bank_resume()). */
+void ext_sf2_deselect(void)
+{
+    if (!s_active && !s_file) {
+        return;
+    }
+    s_active = false;
+    s_cur = -1;
+    snprintf(s_cur_name, sizeof(s_cur_name), "FLASH");
+    if (s_file) {
+        fclose(s_file);
+        s_file = NULL;
+    }
+    free_index();
+    arena_reset();
+    ESP_LOGI(TAG, "external bank dropped, back to the built-in one");
+}
 const char *ext_sf2_name(void) { return s_cur_name; }
 uint16_t ext_sf2_preset_count(void) { return s_preset_num; }
 uint16_t ext_sf2_sample_count(void) { return s_sample_num; }
@@ -784,7 +829,7 @@ esp_err_t ext_sf2_lookup(uint8_t bank_in, uint8_t program, uint8_t key,
     const sf_sample_t *smp = &s_samples[z->sample];
 
     uint32_t nframes = smp->end - smp->start;
-    if (nframes == 0 || nframes * 2 > POOL_BUDGET) {
+    if (nframes == 0 || nframes * 2 > POOL_BUDGET_MAX) {
         return ESP_ERR_INVALID_SIZE;
     }
 
