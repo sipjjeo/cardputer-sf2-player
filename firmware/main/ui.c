@@ -892,7 +892,10 @@ static void bank_page_load(void)
     if (s_bank_sel < 0 || s_bank_sel >= s_bank_n) {
         return;
     }
-    player_stop();
+    /* Wait for the sequencer to really stop: it reads MIDI data from the
+     * same SD SPI bus, and ext_sf2_select() is about to do a long read of
+     * the SoundFont index. Overlapping the two can panic the core. */
+    player_stop_sync();
     synth_kill_all_voices();   /* no release tail: the pool is about to go */
 
     /* free the built-in index first, so the external one has room */

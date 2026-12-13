@@ -16,6 +16,11 @@ esp_err_t player_init(void);
 esp_err_t player_play(const char *path);
 void player_toggle_pause(void);
 void player_stop(void);
+/* Like player_stop(), but waits until the sequencer task has really exited.
+ * Needed before operations that do heavy SD I/O of their own (loading an
+ * external SoundFont), because the sequencer reads MIDI data from the same
+ * SD SPI bus and the two reads can race. */
+void player_stop_sync(void);
 
 player_state_t player_state(void);
 bool player_is_paused(void);
