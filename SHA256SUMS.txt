@@ -1,8 +1,8 @@
-# Cardputer-ADV SF2 Player v0.7 - release checksums
+# Cardputer-ADV SF2 Player v0.9 - release checksums
 # verify: certutil -hashfile <file> SHA256   /   sha256sum -c SHA256SUMS.txt
 965aadfbcb7ae4fffc19978889c2f1fb580d74843e72fa7ddc9ce8daf0c774b3  .gitignore
 f774c3d699deb1aed8fe70721d64368a2101a613f3cb23def0db9215c4e2afdb  LICENSE
-f96adb4d097b0a254af684454d06d674f43062d2b9b0272fc5df91f75e46cb0d  README.md
+95524d2fc278b2f0889e395008fb08afb166ff56c342f3c5898e246a3869937a  README.md
 285c03b46df05da0b68da987e0814aa7e49934bccf37cf853fb137122aa9e9fd  docs/ARCHITECTURE.md
 e85098eb5753305da4afc2a47690bb4bd4fe4376dfd89596e51d53ff071f8631  docs/BANKS.md
 e1c5d72e2e4363a6ef88d8cb2097b3d188d079dc22f06e620f531521081682ce  docs/HARDWARE.md

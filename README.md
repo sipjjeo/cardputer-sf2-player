@@ -1,4 +1,4 @@
-# Cardputer-ADV SF2 MIDI Player — v0.7 发布包
+# Cardputer-ADV SF2 MIDI Player — v0.9 发布包
 
 一块 M5Stack Cardputer-ADV（ESP32-S3FN8，8 MB Flash / 512 KB SRAM / 无 PSRAM），加上这个包，就是一台能放 SoundFont 的硬件 MIDI 播放器。
 
